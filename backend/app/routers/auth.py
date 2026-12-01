@@ -20,14 +20,15 @@ try:
     from app.db_postgres import actualizar_clave, existe, insertar, obtener_usuario
     from app.seguridad_api import require_admin
     from app.database import obtener_conexion
-    from app.correos import enviar_correo
+    from app.correos import enviar_correo, plantilla_recuperacion_html
     from app.jwt_api import generar_token
 except ImportError:
     from seguridad import crear_hash, generar_clave_temporal, verificar_clave
     from db_postgres import actualizar_clave, existe, insertar, obtener_usuario
     from seguridad_api import require_admin
     from database import obtener_conexion
-    from correos import enviar_correo
+    from correos import enviar_correo, plantilla_recuperacion_html
+    from jwt_api import generar_token
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -229,10 +230,12 @@ def solicitar_recuperacion(datos: RecuperacionRequest):
     try:
         with conn.cursor() as cur:
             cur.execute(
-                "SELECT u.usuario, e.correo FROM usuarios u "
+                "SELECT u.usuario, u.rol, COALESCE(e.correo, p.correo) AS correo "
+                "FROM usuarios u "
                 "LEFT JOIN estudiantes e ON e.id_estudiante = u.id_persona "
-                "WHERE u.usuario = %s OR e.correo = %s LIMIT 1",
-                (identificador, identificador),
+                "LEFT JOIN profesores p ON p.id_profesor = u.id_persona "
+                "WHERE u.usuario = %s OR e.correo = %s OR p.correo = %s LIMIT 1",
+                (identificador, identificador, identificador),
             )
             fila = cur.fetchone()
             respuesta = {
@@ -240,7 +243,7 @@ def solicitar_recuperacion(datos: RecuperacionRequest):
             }
             if fila is None:
                 return respuesta
-            usuario, correo = fila
+            usuario, rol_usuario, correo = fila
             token = secrets.token_urlsafe(32)
             cur.execute(
                 "UPDATE usuarios SET reset_token = %s, reset_expira = %s WHERE usuario = %s",
@@ -254,22 +257,26 @@ def solicitar_recuperacion(datos: RecuperacionRequest):
     finally:
         conn.close()
 
-    asunto = "Recuperacion de tu clave - Matricula UCC"
+    asunto = "Recuperacion de tu clave - Campus UCC"
     cuerpo = (
-        f"Hola {usuario}:\n\n"
-        "Recibimos una solicitud para restablecer tu clave.\n"
+        f"Hola {usuario} ({rol_usuario}):\n\n"
+        "Recibimos una solicitud para restablecer tu clave en Campus UCC.\n"
         f"Codigo de recuperacion (valido {EXPIRACION_MINUTOS} minutos):\n\n"
         f"{token}\n\n"
         "Si no fuiste tu, ignora este mensaje y tu clave no cambia.\n"
+        "--\n"
+        "Desarrollado por Santiago Patino Rios y Jairo Enrique Arboleda Trujillo\n"
+        "Ingenieria de Sistemas · UCC Sede Cali\n"
     )
-    enviado = bool(correo) and enviar_correo(correo, asunto, cuerpo)
+    cuerpo_html = plantilla_recuperacion_html(usuario, rol_usuario, token, EXPIRACION_MINUTOS)
+    enviado = bool(correo) and enviar_correo(correo, asunto, cuerpo, cuerpo_html)
     if enviado:
         respuesta["modo"] = "correo"
-        print(f"[recuperacion] codigo enviado a {correo} para '{usuario}'")
+        print(f"[recuperacion] codigo enviado a {correo} para '{usuario}' ({rol_usuario})")
     else:
         respuesta["modo"] = "desarrollo"
         respuesta["token"] = token
-        print(f"[recuperacion] SMTP sin configurar: codigo para '{usuario}': {token}")
+        print(f"[recuperacion] SMTP sin configurar: codigo para '{usuario}' ({rol_usuario}): {token}")
     return respuesta
 
 

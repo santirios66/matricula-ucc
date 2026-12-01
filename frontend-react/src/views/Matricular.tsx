@@ -1,7 +1,7 @@
 import { useEffect, useState, useCallback } from 'react';
-import { get, post } from '../api/client';
+import { get, getAuth, post, put, del } from '../api/client';
 import { ApiError } from '../api/client';
-import type { MateriaDisponible, Periodo, MatriculaLoteRespuesta } from '../api/types';
+import type { MateriaDisponible, Periodo, MatriculaLoteRespuesta, HistorialPeriodo } from '../api/types';
 
 interface MatricularProps {
   cedula: string;
@@ -20,6 +20,9 @@ function hayCruce(a: MateriaDisponible, b: MateriaDisponible): boolean {
 export default function Matricular({ cedula }: MatricularProps) {
   const [materias, setMaterias] = useState<MateriaDisponible[]>([]);
   const [periodos, setPeriodos] = useState<Periodo[]>([]);
+  const [periodoGuardada, setPeriodoGuardada] = useState('');
+  const [guardada, setGuardada] = useState<HistorialPeriodo | null>(null);
+  const [materiaAgregar, setMateriaAgregar] = useState('');
   const [carrito, setCarrito] = useState<Set<string>>(new Set());
   const [arrastrando, setArrastrando] = useState(false);
   const [sobreCarrito, setSobreCarrito] = useState(false);
@@ -38,24 +41,52 @@ export default function Matricular({ cedula }: MatricularProps) {
   const cargar = useCallback(async () => {
     setCargando(true);
     setError('');
-    setAviso('');
     try {
       const [mats, pers] = await Promise.all([
         get<MateriaDisponible[]>(`/estudiantes/${cedula}/materias-disponibles`),
         get<Periodo[]>('/periodos/'),
       ]);
+      const ordenados = [...pers].sort((a, b) => String(b.fecha_inicio || '').localeCompare(String(a.fecha_inicio || '')));
       setMaterias(mats);
-      setPeriodos(pers);
+      setPeriodos(ordenados);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No se pudieron cargar las materias.');
     } finally {
       setCargando(false);
     }
-  }, [cedula, periodoAbierto?.periodo]);
+  }, [cedula]);
+
+  const cargarGuardada = useCallback(async (per: string) => {
+    if (!per) return;
+    try {
+      const h = await getAuth<HistorialPeriodo>(
+        `/estudiantes/${cedula}/matriculas?periodo=${encodeURIComponent(per)}`,
+      );
+      setGuardada(h);
+    } catch {
+      setGuardada(null);
+    }
+  }, [cedula]);
 
   useEffect(() => {
     cargar();
   }, [cargar]);
+
+  // Al cargar los periodos se selecciona primero el periodo en curso; si no hay, el mas reciente
+  useEffect(() => {
+    if (!periodos.length || periodoGuardada) return;
+    const ref = new Date();
+    const abierto = periodos.find((p) => {
+      const ini = p.fecha_inicio ? new Date(p.fecha_inicio + 'T00:00:00') : null;
+      const fin = p.fecha_fin ? new Date(p.fecha_fin + 'T23:59:59') : null;
+      return !!(ini && fin && ref >= ini && ref <= fin);
+    });
+    setPeriodoGuardada((abierto || periodos[0]).periodo);
+  }, [periodos, periodoGuardada]);
+
+  useEffect(() => {
+    if (periodoGuardada) cargarGuardada(periodoGuardada);
+  }, [periodoGuardada, cargarGuardada]);
 
   const porId = new Map(materias.map((m) => [m.id_materia, m]));
   const seleccionadas = [...carrito].map((id) => porId.get(id)).filter(Boolean) as MateriaDisponible[];
@@ -125,10 +156,48 @@ export default function Matricular({ cedula }: MatricularProps) {
       );
       setCarrito(new Set());
       await cargar();
+      await cargarGuardada(periodoGuardada);
     } catch (err) {
       setAviso(err instanceof ApiError ? err.message : 'No se pudo confirmar la matrícula.');
     } finally {
       setConfirmando(false);
+    }
+  };
+
+  const metaGuardada = periodos.find((p) => p.periodo === periodoGuardada);
+  const noEmpezado = !!(metaGuardada?.fecha_inicio && hoy < new Date(metaGuardada.fecha_inicio + 'T00:00:00'));
+  const materiasGuardadas = guardada?.materias || [];
+  const idsGuardadas = materiasGuardadas.map((m) => m.id_materia);
+  const agregables = materias.filter((m) => !idsGuardadas.includes(m.id_materia) && !m.bloqueada);
+
+  const guardarMaterias = async (nuevasIds: string[], msgOk: string) => {
+    const anchor = materiasGuardadas[0]?.id_matricula;
+    if (!anchor) return;
+    setAviso('');
+    try {
+      const res = await put<{ total_creditos: number; materias: unknown[] }>(
+        `/matriculas/${encodeURIComponent(anchor)}`,
+        { id_materias: nuevasIds },
+      );
+      setAviso(`${msgOk}: ${res.materias.length} materias, ${res.total_creditos} créditos.`);
+      await cargarGuardada(periodoGuardada);
+      await cargar();
+    } catch (err) {
+      setAviso(err instanceof Error ? err.message : 'No se pudo actualizar la matrícula.');
+    }
+  };
+
+  const eliminarMatricula = async () => {
+    setAviso('');
+    try {
+      for (const m of materiasGuardadas) {
+        await del(`/matriculas/${encodeURIComponent(m.id_matricula)}`);
+      }
+      setAviso('Matrícula eliminada del periodo.');
+      await cargarGuardada(periodoGuardada);
+      await cargar();
+    } catch (err) {
+      setAviso(err instanceof Error ? err.message : 'No se pudo eliminar la matrícula.');
     }
   };
 
@@ -146,6 +215,97 @@ export default function Matricular({ cedula }: MatricularProps) {
     <>
       {error && <p className="login-error">{error}</p>}
       {aviso && <p className="login-error" style={{ background: 'var(--teal-soft)', borderColor: 'var(--teal-border)', color: 'var(--teal)' }}>{aviso}</p>}
+
+      {/* Mi matricula del periodo (guardada) */}
+      <div className="stat-card" style={{ gap: 14 }}>
+        <div className="registro-header">
+          <div>
+            <h3 className="section-title" style={{ fontSize: 17 }}>Mi matrícula del periodo</h3>
+            <p className="section-sub">
+              {materiasGuardadas.length > 0
+                ? `${materiasGuardadas.length} materias · ${materiasGuardadas.reduce((s, m) => s + m.creditos, 0)} créditos · ${noEmpezado ? 'el periodo aún no comienza: puedes editarla' : 'periodo en curso, solo lectura'}`
+                : 'No tienes matrícula registrada en este periodo.'}
+            </p>
+          </div>
+          <label className="registro-select">
+            <span>Periodo</span>
+            <select
+              value={periodoGuardada}
+              onChange={(e) => setPeriodoGuardada(e.target.value)}
+              className="input-field"
+              style={{ width: 150 }}
+            >
+              {periodos.map((p) => <option key={p.periodo} value={p.periodo}>{p.periodo}</option>)}
+            </select>
+          </label>
+        </div>
+
+        {materiasGuardadas.length > 0 && (
+          <div className="materias-grid">
+            {materiasGuardadas.map((m) => (
+              <div key={m.id_matricula} className="stat-card materia-mini" style={{ background: 'var(--bg-3)' }}>
+                <div className="materia-mini-top">
+                  <span className="chip teal">{m.id_materia}</span>
+                  <span className="section-sub">{m.creditos} créditos</span>
+                </div>
+                <div className="materia-mini-nombre">{m.nombre_curso}</div>
+                <div className="materia-mini-footer">
+                  <span className="chip">{m.estado}</span>
+                  {noEmpezado ? (
+                    <button
+                      className="btn-quitar"
+                      style={{ width: 'auto', padding: '4px 10px', fontSize: 11 }}
+                      onClick={() => guardarMaterias(idsGuardadas.filter((id) => id !== m.id_materia), `'${m.nombre_curso}' quitada`)}
+                    >
+                      Quitar
+                    </button>
+                  ) : (
+                    <span className="chip">Solo lectura</span>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {noEmpezado && materiasGuardadas.length > 0 && (
+          <div className="filtros-row" style={{ paddingTop: 10, borderTop: '1px solid var(--border)' }}>
+            <label className="registro-select">
+              <span>Agregar materia</span>
+              <select
+                className="input-field"
+                style={{ width: 260 }}
+                value={materiaAgregar || agregables[0]?.id_materia || ''}
+                onChange={(e) => setMateriaAgregar(e.target.value)}
+              >
+                {agregables.map((m) => (
+                  <option key={m.id_materia} value={m.id_materia}>
+                    {m.id_materia} · {m.nombre_curso} ({m.creditos} cr)
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button
+              className="btn-primary"
+              style={{ padding: '10px 14px', fontSize: 12 }}
+              disabled={agregables.length === 0}
+              onClick={() => {
+                const id = materiaAgregar || agregables[0]?.id_materia;
+                if (id) guardarMaterias([...idsGuardadas, id], 'Materia agregada');
+              }}
+            >
+              Agregar
+            </button>
+            <button
+              className="btn-logout"
+              style={{ borderColor: 'var(--danger)', color: 'var(--danger)' }}
+              onClick={eliminarMatricula}
+            >
+              Eliminar matrícula
+            </button>
+          </div>
+        )}
+      </div>
 
       <div className="matricular-layout">
         {/* Tablero de materias por semestre */}

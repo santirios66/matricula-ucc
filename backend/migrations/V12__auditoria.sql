@@ -14,9 +14,11 @@ ALTER TABLE facultades ADD COLUMN IF NOT EXISTS creado_en TIMESTAMP DEFAULT NOW(
 ALTER TABLE programas ADD COLUMN IF NOT EXISTS creado_por VARCHAR(30);
 ALTER TABLE programas ADD COLUMN IF NOT EXISTS creado_en TIMESTAMP DEFAULT NOW();
 
--- Profesores
+-- Profesores (incluye correo institucional para recuperacion de clave)
+ALTER TABLE profesores ADD COLUMN IF NOT EXISTS correo VARCHAR(100);
 ALTER TABLE profesores ADD COLUMN IF NOT EXISTS creado_por VARCHAR(30);
 ALTER TABLE profesores ADD COLUMN IF NOT EXISTS creado_en TIMESTAMP DEFAULT NOW();
+UPDATE profesores SET correo = LOWER(id_profesor) || '@ucc.edu.co' WHERE correo IS NULL;
 
 -- Estudiantes
 ALTER TABLE estudiantes ADD COLUMN IF NOT EXISTS creado_por VARCHAR(30);

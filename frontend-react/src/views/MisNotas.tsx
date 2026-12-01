@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback } from 'react';
 import { getAuth, get } from '../api/client';
-import type { Nota, Materia } from '../api/types';
+import type { Nota, Materia, Matricula } from '../api/types';
 
 interface MisNotasProps {
   cedula: string;
@@ -9,7 +9,9 @@ interface MisNotasProps {
 export default function MisNotas(_props: MisNotasProps) {
   const [notas, setNotas] = useState<Nota[]>([]);
   const [materias, setMaterias] = useState<Materia[]>([]);
+  const [matriculas, setMatriculas] = useState<Matricula[]>([]);
   const [filtroMateria, setFiltroMateria] = useState('');
+  const [filtroPeriodo, setFiltroPeriodo] = useState('');
   const [error, setError] = useState('');
   const [cargando, setCargando] = useState(true);
 
@@ -17,12 +19,14 @@ export default function MisNotas(_props: MisNotasProps) {
     setCargando(true);
     setError('');
     try {
-      const [n, m] = await Promise.all([
+      const [n, m, mat] = await Promise.all([
         getAuth<Nota[]>('/notas/'),
         get<Materia[]>('/materias/'),
+        getAuth<Matricula[]>('/matriculas/'),
       ]);
       setNotas(n);
       setMaterias(m);
+      setMatriculas(mat);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No se pudieron cargar las notas.');
     } finally {
@@ -32,11 +36,14 @@ export default function MisNotas(_props: MisNotasProps) {
 
   useEffect(() => { cargar(); }, [cargar]);
 
+  const periodoDe = (idMat: string) => matriculas.find((x) => x.id_matricula === idMat)?.periodo || '';
   const materiasUnicas = [...new Set(notas.map((n) => n.id_materia))].sort();
+  const periodosUnicos = [...new Set(notas.map((n) => periodoDe(n.id_matricula)).filter(Boolean))].sort().reverse();
   const nombreMateria = (id: string) => materias.find((x) => x.id_materia === id)?.nombre_curso || id;
 
   const filtradas = notas.filter((n) => {
     if (filtroMateria && n.id_materia !== filtroMateria) return false;
+    if (filtroPeriodo && periodoDe(n.id_matricula) !== filtroPeriodo) return false;
     return true;
   });
 
@@ -93,9 +100,16 @@ export default function MisNotas(_props: MisNotasProps) {
       <div className="filtros-row">
         <label className="registro-select">
           <span>Materia</span>
-          <select value={filtroMateria} onChange={(e) => setFiltroMateria(e.target.value)} className="input-field" style={{ width: 180 }}>
+          <select value={filtroMateria} onChange={(e) => setFiltroMateria(e.target.value)} className="input-field" style={{ width: 220 }}>
             <option value="">Todas</option>
             {materiasUnicas.map((m) => <option key={m} value={m}>{m} · {nombreMateria(m)}</option>)}
+          </select>
+        </label>
+        <label className="registro-select">
+          <span>Periodo</span>
+          <select value={filtroPeriodo} onChange={(e) => setFiltroPeriodo(e.target.value)} className="input-field" style={{ width: 150 }}>
+            <option value="">Todos</option>
+            {periodosUnicos.map((p) => <option key={p} value={p}>{p}</option>)}
           </select>
         </label>
       </div>
