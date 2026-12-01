@@ -3,6 +3,7 @@ import type { Sesion, Rol } from './api/types';
 import { post, setSesion, setClaveSesion, clearSesion, downloadArchivo } from './api/client';
 import Login from './components/Login';
 import RecoverPassword from './components/RecoverPassword';
+import CambioClave from './components/CambioClave';
 import Resumen from './views/Resumen';
 import Matricular from './views/Matricular';
 import Registro from './views/Registro';
@@ -11,7 +12,7 @@ import MisTareas from './views/MisTareas';
 import { IngresarNotas, TareasProfesor, ReportesProfesor } from './views/ProfesorVistas';
 import { CatalogoAdmin, CuentasAdmin, type ModuloKey } from './views/AdminVistas';
 
-type Vista = 'login' | 'recuperar' | 'app';
+type Vista = 'login' | 'recuperar' | 'cambio' | 'app';
 
 const MENUS: Record<Rol, { key: string; label: string; icon: string }[]> = {
   Administrador: [
@@ -45,9 +46,26 @@ export default function App() {
   const [sesion, setSesionLocal] = useState<Sesion | null>(null);
   const [claveActiva, setClaveActiva] = useState('');
   const [seccion, setSeccion] = useState('resumen');
+  // Tema oscuro por defecto; el estado vive solo en memoria (sin localStorage ni cookies)
+  const [temaOscuro, setTemaOscuro] = useState(true);
+  // Cuenta con clave temporal: exige cambio antes de entrar
+  const [pendienteCambio, setPendienteCambio] = useState<{ usuario: string; clave: string } | null>(null);
+
+  const alternarTema = useCallback(() => {
+    setTemaOscuro((oscuro) => {
+      const nuevoOscuro = !oscuro;
+      document.body.classList.toggle('tema-claro', !nuevoOscuro);
+      return nuevoOscuro;
+    });
+  }, []);
 
   const iniciarSesion = useCallback(async (usuario: string, clave: string) => {
     const s = await post<Sesion>('/auth/login', { usuario, clave });
+    if (s.debe_cambiar_clave) {
+      setPendienteCambio({ usuario, clave });
+      setVista('cambio');
+      return;
+    }
     setSesion(s);
     setClaveSesion(clave);
     setClaveActiva(clave);
@@ -56,24 +74,78 @@ export default function App() {
     setSeccion('resumen');
   }, []);
 
+  const completarCambio = useCallback(async (claveNueva: string) => {
+    if (!pendienteCambio) return;
+    // Re-login con la clave nueva: entrega sesion y token frescos
+    const s = await post<Sesion>('/auth/login', {
+      usuario: pendienteCambio.usuario,
+      clave: claveNueva,
+    });
+    if (s.debe_cambiar_clave) {
+      throw new Error('La clave no quedó actualizada. Inténtalo de nuevo.');
+    }
+    setSesion(s);
+    setClaveSesion(claveNueva);
+    setClaveActiva(claveNueva);
+    setSesionLocal(s);
+    setPendienteCambio(null);
+    setVista('app');
+    setSeccion('resumen');
+  }, [pendienteCambio]);
+
   const cerrarSesion = useCallback(() => {
     clearSesion();
     setClaveActiva('');
     setSesionLocal(null);
+    setPendienteCambio(null);
     setVista('login');
   }, []);
 
+  const botonTema = (
+    <button
+      className="btn-tema"
+      onClick={alternarTema}
+      title={temaOscuro ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro'}
+      aria-pressed={!temaOscuro}
+    >
+      <span className="btn-tema-icono" aria-hidden="true">{temaOscuro ? '☀' : '☾'}</span>
+      <span>{temaOscuro ? 'Claro' : 'Oscuro'}</span>
+    </button>
+  );
+
   if (vista === 'login') {
     return (
-      <Login
-        onLogin={iniciarSesion}
-        onRecover={() => setVista('recuperar')}
-      />
+      <>
+        <Login onLogin={iniciarSesion} onRecover={() => setVista('recuperar')} />
+        {botonTema}
+      </>
     );
   }
 
   if (vista === 'recuperar') {
-    return <RecoverPassword onBack={() => setVista('login')} />;
+    return (
+      <>
+        <RecoverPassword onBack={() => setVista('login')} />
+        {botonTema}
+      </>
+    );
+  }
+
+  if (vista === 'cambio' && pendienteCambio) {
+    return (
+      <>
+        <CambioClave
+          usuario={pendienteCambio.usuario}
+          claveActual={pendienteCambio.clave}
+          onCompletar={completarCambio}
+          onCancelar={() => {
+            setPendienteCambio(null);
+            setVista('login');
+          }}
+        />
+        {botonTema}
+      </>
+    );
   }
 
   if (!sesion) return null;
@@ -170,6 +242,7 @@ export default function App() {
           <span>Ingenieria de Sistemas · UCC Sede Cali</span>
         </footer>
       </div>
+      {botonTema}
     </div>
   );
 }

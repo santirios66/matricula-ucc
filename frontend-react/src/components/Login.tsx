@@ -9,6 +9,7 @@ interface LoginProps {
 export default function Login({ onLogin, onRecover }: LoginProps) {
   const [usuario, setUsuario] = useState('');
   const [clave, setClave] = useState('');
+  const [verClave, setVerClave] = useState(false);
   const [error, setError] = useState('');
   const [cargando, setCargando] = useState(false);
 
@@ -61,12 +62,20 @@ export default function Login({ onLogin, onRecover }: LoginProps) {
             <input
               id="clave"
               className="input-field"
-              type="password"
+              type={verClave ? 'text' : 'password'}
               placeholder="••••••••"
               value={clave}
               onChange={(e) => setClave(e.target.value)}
               required
             />
+            <button
+              type="button"
+              className="btn-ver-clave"
+              onClick={() => setVerClave((v) => !v)}
+              aria-pressed={verClave}
+            >
+              {verClave ? 'Ocultar' : 'Ver'}
+            </button>
           </div>
 
           {error && <p className="login-error">{error}</p>}

@@ -885,6 +885,81 @@ tbody tr:hover { background: var(--surface-2); }
   border: 1px solid rgba(251, 191, 36, 0.12);
 }
 
+/* ====== Ver/ocultar clave en campos de password ====== */
+.input-group { position: relative; }
+.btn-ver-clave {
+  position: absolute;
+  right: 8px;
+  bottom: 7px;
+  padding: 4px 10px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-3);
+  border-radius: var(--radius-sm);
+  transition: color .2s;
+}
+.btn-ver-clave:hover { color: var(--teal); }
+
+/* ====== Boton flotante de tema claro/oscuro (estado solo en memoria) ====== */
+.btn-tema {
+  position: fixed;
+  right: 22px;
+  bottom: 22px;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 42px;
+  padding: 0 16px;
+  border-radius: 22px;
+  background: var(--bg-2);
+  border: 1px solid var(--border-2);
+  color: var(--text-2);
+  font-size: 12px;
+  font-weight: 600;
+  box-shadow: var(--shadow);
+  transition: border-color .2s, color .2s;
+}
+.btn-tema:hover { border-color: var(--teal-border); color: var(--teal); }
+.btn-tema-icono { font-size: 15px; line-height: 1; }
+@media (max-width: 760px) {
+  .btn-tema { right: 14px; bottom: 14px; height: 38px; padding: 0 13px; }
+}
+
+/* ====== Tema claro: mismas variables de :root con paleta clara ====== */
+body.tema-claro {
+  --bg: #eef2f7;
+  --bg-2: #ffffff;
+  --bg-3: #e6ecf4;
+  --surface: rgba(255, 255, 255, 0.8);
+  --surface-2: rgba(15, 23, 42, 0.05);
+  --border: rgba(15, 23, 42, 0.13);
+  --border-2: rgba(15, 23, 42, 0.22);
+  --teal: #0d9488;
+  --teal-soft: rgba(13, 148, 136, 0.12);
+  --teal-border: rgba(13, 148, 136, 0.4);
+  --cyan: #0891b2;
+  --text: #17202b;
+  --text-2: #48586a;
+  --text-3: #78859a;
+  --danger: #dc2626;
+  --danger-soft: rgba(220, 38, 38, 0.09);
+  --warning: #b45309;
+  --success: #059669;
+  --shadow: 0 4px 24px rgba(15, 23, 42, 0.1);
+  --glow: 0 0 40px rgba(13, 148, 136, 0.06);
+}
+body.tema-claro::before {
+  background:
+    radial-gradient(ellipse 80% 60% at 20% -10%, rgba(13, 148, 136, 0.07), transparent),
+    radial-gradient(ellipse 60% 50% at 90% 110%, rgba(8, 145, 178, 0.05), transparent);
+}
+/* Ajustes puntuales de componentes que usaban blancos fijos */
+body.tema-claro .materia-card.bloqueada { border-color: rgba(15, 23, 42, 0.2); }
+body.tema-claro .materia-card-pie { border-top-color: rgba(15, 23, 42, 0.08); }
+body.tema-claro .carrito-barra { background: rgba(15, 23, 42, 0.08); }
+body.tema-claro .carrito-item { background: rgba(15, 23, 42, 0.03); border-color: rgba(15, 23, 42, 0.07); }
+
 /* Barra de creditos con glow */
 .carrito-barra {
   height: 5px;
