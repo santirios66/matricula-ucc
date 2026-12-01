@@ -331,3 +331,45 @@ def actualizar_nota(id_nota: str, cambios: NotaUpdate, sesion: dict = Depends(au
         }
     finally:
         conn.close()
+
+
+@router.delete("/{id_nota}", status_code=status.HTTP_200_OK)
+def borrar_nota(id_nota: str, sesion: dict = Depends(autenticar)):
+    """Borra una nota registrada a mano; el estudiante vuelve a la calculada desde tareas."""
+    id_nota = id_nota.strip()
+    conn = obtener_conexion()
+    try:
+        with conn.cursor() as cur:
+            cur.execute(
+                "SELECT n.id_matricula, n.id_materia, mat.id_profesor "
+                "FROM notas n JOIN materias mat ON mat.id_materia = n.id_materia "
+                "WHERE n.id_nota = %s",
+                (id_nota,),
+            )
+            fila = cur.fetchone()
+            if fila is None:
+                raise HTTPException(
+                    status_code=status.HTTP_404_NOT_FOUND,
+                    detail=f"No existe la nota '{id_nota}'",
+                )
+            id_matricula, id_materia, id_profesor = fila
+            if sesion["rol"] == ROL_ESTUDIANTE:
+                raise HTTPException(
+                    status_code=status.HTTP_403_FORBIDDEN,
+                    detail="Un estudiante no puede borrar notas",
+                )
+            if sesion["rol"] == ROL_PROFESOR and id_profesor != sesion["id_persona"]:
+                raise HTTPException(
+                    status_code=status.HTTP_403_FORBIDDEN,
+                    detail=f"La materia '{id_materia}' no es tuya; solo puedes borrar notas en tus materias",
+                )
+            cur.execute("DELETE FROM notas WHERE id_nota = %s", (id_nota,))
+        conn.commit()
+        return {
+            "mensaje": f"Nota '{id_nota}' eliminada",
+            "id_nota": id_nota,
+            "id_matricula": id_matricula,
+            "id_materia": id_materia,
+        }
+    finally:
+        conn.close()

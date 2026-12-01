@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback } from 'react';
-import { getAuth } from '../../api/client';
-import type { HistorialPeriodo, Matricula } from '../../api/types';
+import { get, getAuth } from '../../api/client';
+import type { HistorialPeriodo, Matricula, Periodo } from '../../api/types';
 
 interface RegistroProps {
   cedula: string;
@@ -8,6 +8,7 @@ interface RegistroProps {
 
 export default function Registro({ cedula }: RegistroProps) {
   const [periodos, setPeriodos] = useState<string[]>([]);
+  const [configurados, setConfigurados] = useState<Set<string>>(new Set());
   const [seleccionado, setSeleccionado] = useState('');
   const [datos, setDatos] = useState<HistorialPeriodo | null>(null);
   const [error, setError] = useState('');
@@ -15,9 +16,14 @@ export default function Registro({ cedula }: RegistroProps) {
 
   const cargarPeriodos = useCallback(async () => {
     try {
-      const mats = await getAuth<Matricula[]>(`/matriculas/`);
+      const [mats, cfg] = await Promise.all([
+        getAuth<Matricula[]>(`/matriculas/`),
+        get<Periodo[]>('/periodos/'),
+      ]);
+      // Solo periodos con matriculas propias; se marca cual esta configurado
       const unicos = [...new Set(mats.map((m) => m.periodo).filter(Boolean))];
       unicos.sort((a, b) => String(b).localeCompare(String(a)));
+      setConfigurados(new Set(cfg.map((p) => p.periodo)));
       setPeriodos(unicos);
       if (unicos.length && !seleccionado) setSeleccionado(unicos[0]);
     } catch {
@@ -43,7 +49,11 @@ export default function Registro({ cedula }: RegistroProps) {
   }, [cedula]);
 
   useEffect(() => { cargarPeriodos(); }, [cargarPeriodos]);
-  useEffect(() => { if (seleccionado) cargarHistorial(seleccionado); }, [seleccionado, cargarHistorial]);
+  useEffect(() => {
+    // Periodos con matriculas pero no configurados: aviso en lugar de consultar
+    if (seleccionado && configurados.has(seleccionado)) cargarHistorial(seleccionado);
+    else if (seleccionado) setDatos(null);
+  }, [seleccionado, configurados, cargarHistorial]);
 
   const situacion = datos?.promedio_acumulado != null
     ? (datos.promedio_acumulado >= 3 ? { texto: 'Normal', color: 'var(--success)', bg: 'rgba(52,211,153,0.08)' }
@@ -79,6 +89,15 @@ export default function Registro({ cedula }: RegistroProps) {
       {cargando && (
         <div className="stat-grid">
           {[...Array(3)].map((_, i) => <div key={i} className="stat-card skeleton" style={{ minHeight: 120 }} />)}
+        </div>
+      )}
+
+      {!cargando && seleccionado && !configurados.has(seleccionado) && (
+        <div className="stat-card" style={{ textAlign: 'center', padding: 40 }}>
+          <span className="section-sub">
+            El periodo <b style={{ color: 'var(--warning)' }}>{seleccionado}</b> tiene matrículas pero no está
+            configurado en Periodos; no se puede consultar el historial.
+          </span>
         </div>
       )}
 

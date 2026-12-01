@@ -4,6 +4,8 @@
 # Se arranca desde backend/ con: uvicorn app.main:app --reload
 # ==========================================
 
+import os
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -36,9 +38,20 @@ except ImportError:
 
 app = FastAPI(title="Matrícula Universitaria API")
 
+# CORS configurable desde backend/.env (CORS_ORIGINS, separado por comas).
+# Por defecto quedan los dos portales locales; en despliegue se agregan los
+# dominios de Vercel/Render sin tocar el codigo.
+try:
+    from dotenv import load_dotenv
+    load_dotenv()
+except ImportError:
+    pass
+
+_CORS_DEFECTO = "http://localhost:5173,http://localhost:5174"
+_origenes = [o.strip() for o in os.getenv("CORS_ORIGINS", _CORS_DEFECTO).split(",") if o.strip()]
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173", "http://localhost:5174"],
+    allow_origins=_origenes or _CORS_DEFECTO.split(","),
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

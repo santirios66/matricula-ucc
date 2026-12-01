@@ -99,6 +99,11 @@ export default function Matricular({ cedula }: MatricularProps) {
   const toggleMateria = (id: string) => {
     const m = porId.get(id);
     if (!m || m.bloqueada) return;
+    // Sin cupos en el periodo en curso: no se puede agregar (misma regla del backend)
+    if (!carrito.has(id) && (m.cupos_restantes ?? 1) <= 0) {
+      setAviso(`'${m.nombre_curso}' no tiene cupos disponibles en el periodo en curso.`);
+      return;
+    }
     const nuevas = new Set(carrito);
     if (nuevas.has(id)) {
       nuevas.delete(id);
@@ -353,6 +358,11 @@ export default function Matricular({ cedula }: MatricularProps) {
                           <span className="materia-horario">
                             {m.dia ? `${m.dia} ${String(m.hora_inicio || '').slice(0, 5)}–${String(m.hora_fin || '').slice(0, 5)}` : m.horario || 'Sin horario'}
                           </span>
+                          {m.cupos_restantes != null && (
+                            <span className={`chip ${m.cupos_restantes <= 0 ? 'red' : ''}`}>
+                              {m.cupos_restantes <= 0 ? 'Sin cupos' : `Quedan ${m.cupos_restantes}`}
+                            </span>
+                          )}
                           {enCarrito && <span className="chip green">En carrito</span>}
                         </div>
                       </button>
@@ -387,7 +397,9 @@ export default function Matricular({ cedula }: MatricularProps) {
                     <span className="chips-fila">
                       <span className="chip teal">{m.id_materia}</span>
                       <span className="chip">{m.creditos} créditos</span>
-                      <span className="chip">{m.cupos} cupos</span>
+                      <span className={`chip ${m.cupos_restantes != null && m.cupos_restantes <= 0 ? 'red' : ''}`}>
+                        {m.cupos_restantes != null ? `Quedan ${m.cupos_restantes} de ${m.cupos} cupos` : `${m.cupos} cupos`}
+                      </span>
                       <span className="chip">{horario}</span>
                       <span className="chip">Semestre {m.semestre}</span>
                       <span className="chip">{m.obligatoria ? 'Obligatoria' : 'Electiva'}</span>

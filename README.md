@@ -98,8 +98,12 @@ Detalles por pantalla en [`docs/frontend.md`](docs/frontend.md).
 | Capa | Servicio | Notas |
 |---|---|---|
 | Base de datos | Supabase | PostgreSQL gestionado; correr V1..V12 en el editor SQL. |
-| API | Render | Web service desde `backend/`; variables `DB_*`, `JWT_SECRET`, `SMTP_*`. |
+| API | Render | Web service desde `backend/`; variables `DB_*`, `CORS_ORIGINS`, `JWT_SECRET`, `SMTP_*`. |
 | Portal | Vercel | Proyecto Vite desde `frontend-react/`; variable `VITE_API_URL`. |
+
+## Limitaciones
+
+Proyecto academico. Ya resueltas de la version original: JWT con limite de intentos de login, recuperacion de clave por correo, edicion y borrado de notas, cupos restantes visibles en el carrito, CORS configurable, PDFs en memoria, paginacion de catalogos y CI en GitHub Actions. Pendiente por diseno o despliegue: HTTPS (llega con Render/Vercel), archivos de tareas en disco local y sesion solo en memoria. Detalle punto por punto en [`docs/limitaciones.md`](docs/limitaciones.md).
 
 ## Documentacion
 

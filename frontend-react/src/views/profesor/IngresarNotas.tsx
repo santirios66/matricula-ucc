@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback } from 'react';
-import { get, getAuth, post, put } from '../../api/client';
+import { get, getAuth, post, put, del } from '../../api/client';
 import type { Materia, Matricula, Nota, SugerenciaNota, Estudiante } from '../../api/types';
 
 interface IngresarNotasProps {
@@ -109,6 +109,20 @@ export default function IngresarNotas({ idProfesor }: IngresarNotasProps) {
     }
   };
 
+  const borrarNota = async (m: Matricula) => {
+    const notaActual = notas.find((n) => n.id_matricula === m.id_matricula);
+    if (!notaActual || !notaActual.id_nota || notaActual.calculada) return;
+    setAviso('');
+    setError('');
+    try {
+      await del(`/notas/${encodeURIComponent(notaActual.id_nota)}`);
+      setAviso(`Nota de ${m.cedula} eliminada; vuelve a mostrarse la calculada desde tareas.`);
+      await cargar();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'No se pudo borrar la nota.');
+    }
+  };
+
   if (cargando) {
     return (
       <div className="stat-grid">
@@ -208,9 +222,21 @@ export default function IngresarNotas({ idProfesor }: IngresarNotasProps) {
                     {notaActual?.definitiva != null ? Number(notaActual.definitiva).toFixed(2) : '—'}
                   </td>
                   <td>
-                    <button className="btn-primary" style={{ padding: '8px 14px', fontSize: 12 }} onClick={() => guardar(m)}>
-                      {notaActual && !notaActual.calculada ? 'Actualizar' : 'Guardar'}
-                    </button>
+                    <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+                      <button className="btn-primary" style={{ padding: '8px 14px', fontSize: 12 }} onClick={() => guardar(m)}>
+                        {notaActual && !notaActual.calculada ? 'Actualizar' : 'Guardar'}
+                      </button>
+                      {notaActual && !notaActual.calculada && notaActual.id_nota && (
+                        <button
+                          className="btn-quitar"
+                          title="Borrar la nota manual"
+                          aria-label={`Borrar nota de ${m.cedula}`}
+                          onClick={() => borrarNota(m)}
+                        >
+                          ×
+                        </button>
+                      )}
+                    </div>
                   </td>
                 </tr>
               );

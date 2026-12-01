@@ -92,6 +92,9 @@ const RELACIONES: Record<ModuloKey, ModuloKey[]> = {
   periodos: ['materias', 'estudiantes'],
 };
 
+// Filas por pagina en los catalogos (paginacion en el cliente)
+const POR_PAGINA = 20;
+
 interface CatalogoAdminProps {
   modulo: ModuloKey;
   onAbrirPlan?: (idPrograma: string) => void;
@@ -113,6 +116,7 @@ export function CatalogoAdmin({ modulo, onAbrirPlan }: CatalogoAdminProps) {
   const [error, setError] = useState('');
   const [cargando, setCargando] = useState(true);
   const [guardando, setGuardando] = useState(false);
+  const [pagina, setPagina] = useState(0);
 
   const cargar = useCallback(async () => {
     setCargando(true);
@@ -267,6 +271,11 @@ export function CatalogoAdmin({ modulo, onAbrirPlan }: CatalogoAdminProps) {
     const facOk = !conFacultad || !filtroFac || String(r.id_facultad || '') === filtroFac;
     return coincide && facOk;
   });
+
+  // Paginacion en el cliente: la tabla no crece sin limite con muchos registros
+  useEffect(() => { setPagina(0); }, [busqueda, filtroFac, modulo]);
+  const totalPaginas = Math.max(1, Math.ceil(filtradas.length / POR_PAGINA));
+  const paginadas = filtradas.slice(pagina * POR_PAGINA, (pagina + 1) * POR_PAGINA);
 
   const nombreFacultad = (id: string) => facultades.find((f) => f.id_facultad === id)?.nombre_facultad || id;
   const nombreProfesor = (id: string) => {
@@ -425,8 +434,8 @@ export function CatalogoAdmin({ modulo, onAbrirPlan }: CatalogoAdminProps) {
                 <th style={{ width: 150 }}>Plan de estudios</th>
               </tr>
             </thead>
-            {[...new Set(filtradas.map((r) => String(r.id_facultad || '')))].map((fac) => {
-              const grupo = filtradas.filter((r) => String(r.id_facultad || '') === fac);
+            {[...new Set(paginadas.map((r) => String(r.id_facultad || '')))].map((fac) => {
+              const grupo = paginadas.filter((r) => String(r.id_facultad || '') === fac);
               return (
                 <tbody key={fac || 'sin-facultad'}>
                   <tr className="grupo-fila">
@@ -471,7 +480,7 @@ export function CatalogoAdmin({ modulo, onAbrirPlan }: CatalogoAdminProps) {
               </tr>
             </thead>
             <tbody>
-              {filtradas.map((r) => {
+              {paginadas.map((r) => {
                 const id = String(r[cfg.pk] ?? '');
                 return (
                   <tr key={id}>
@@ -505,6 +514,22 @@ export function CatalogoAdmin({ modulo, onAbrirPlan }: CatalogoAdminProps) {
               )}
             </tbody>
           </table>
+        </div>
+      )}
+
+      {filtradas.length > POR_PAGINA && (
+        <div className="paginacion">
+          <button className="btn-ghost" disabled={pagina === 0} onClick={() => setPagina((p) => Math.max(0, p - 1))}>
+            ‹ Anterior
+          </button>
+          <span className="section-sub">Página {pagina + 1} de {totalPaginas} · {filtradas.length} registros</span>
+          <button
+            className="btn-ghost"
+            disabled={pagina + 1 >= totalPaginas}
+            onClick={() => setPagina((p) => Math.min(totalPaginas - 1, p + 1))}
+          >
+            Siguiente ›
+          </button>
         </div>
       )}
     </>

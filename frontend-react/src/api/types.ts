@@ -99,6 +99,9 @@ export interface MateriaDisponible {
   nombre_curso: string;
   creditos: number;
   cupos: number;
+  matriculados?: number;
+  cupos_restantes?: number;
+  periodo_cupos?: string | null;
   horario: string | null;
   id_profesor: string;
   dia: string | null;
