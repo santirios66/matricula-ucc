@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback } from 'react';
-import { getAuth, get } from '../api/client';
-import type { Nota, Materia, Matricula } from '../api/types';
+import { getAuth, get } from '../../api/client';
+import type { Nota, Materia, Matricula } from '../../api/types';
 
 interface MisNotasProps {
   cedula: string;

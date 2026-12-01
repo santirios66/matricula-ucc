@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback } from 'react';
-import { getAuth } from '../api/client';
-import type { Tarea } from '../api/types';
+import { getAuth } from '../../api/client';
+import type { Tarea } from '../../api/types';
 
 interface MisTareasProps {
   cedula: string;

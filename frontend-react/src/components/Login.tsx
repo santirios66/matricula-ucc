@@ -66,6 +66,7 @@ export default function Login({ onLogin, onRecover }: LoginProps) {
               placeholder="••••••••"
               value={clave}
               onChange={(e) => setClave(e.target.value)}
+              style={{ paddingRight: 56 }}
               required
             />
             <button
@@ -73,8 +74,10 @@ export default function Login({ onLogin, onRecover }: LoginProps) {
               className="btn-ver-clave"
               onClick={() => setVerClave((v) => !v)}
               aria-pressed={verClave}
+              aria-label={verClave ? 'Ocultar clave' : 'Ver clave'}
+              title={verClave ? 'Ocultar clave' : 'Ver clave'}
             >
-              {verClave ? 'Ocultar' : 'Ver'}
+              {verClave ? '🙈' : '👁'}
             </button>
           </div>
 

@@ -1,7 +1,7 @@
 import { useEffect, useState, useCallback } from 'react';
-import { get, getAuth, post, put, del } from '../api/client';
-import { ApiError } from '../api/client';
-import type { MateriaDisponible, Periodo, MatriculaLoteRespuesta, HistorialPeriodo } from '../api/types';
+import { get, getAuth, post, put, del } from '../../api/client';
+import { ApiError } from '../../api/client';
+import type { MateriaDisponible, Periodo, MatriculaLoteRespuesta, HistorialPeriodo } from '../../api/types';
 
 interface MatricularProps {
   cedula: string;
@@ -26,6 +26,7 @@ export default function Matricular({ cedula }: MatricularProps) {
   const [carrito, setCarrito] = useState<Set<string>>(new Set());
   const [arrastrando, setArrastrando] = useState(false);
   const [sobreCarrito, setSobreCarrito] = useState(false);
+  const [vistaMaterias, setVistaMaterias] = useState<'tablero' | 'lista'>('tablero');
   const [error, setError] = useState('');
   const [aviso, setAviso] = useState('');
   const [cargando, setCargando] = useState(true);
@@ -307,8 +308,13 @@ export default function Matricular({ cedula }: MatricularProps) {
         )}
       </div>
 
+      <div className="vista-switch" role="group" aria-label="Vista de materias">
+        <button type="button" className={vistaMaterias === 'tablero' ? 'activo' : ''} onClick={() => setVistaMaterias('tablero')}>▦ Tablero</button>
+        <button type="button" className={vistaMaterias === 'lista' ? 'activo' : ''} onClick={() => setVistaMaterias('lista')}>☰ Lista</button>
+      </div>
+
       <div className="matricular-layout">
-        {/* Tablero de materias por semestre */}
+        {vistaMaterias === 'tablero' ? (
         <div className="matricular-tablero">
           {semestres.map((sem) => {
             const lista = materias.filter((m) => m.semestre === sem);
@@ -357,6 +363,46 @@ export default function Matricular({ cedula }: MatricularProps) {
             );
           })}
         </div>
+        ) : (
+          <div className="matricular-lista">
+            {materias.map((m) => {
+              const enCarrito = carrito.has(m.id_materia);
+              const cruza = seleccionadas.some((s) => s.id_materia !== m.id_materia && hayCruce(s, m));
+              const horario = m.dia
+                ? `${m.dia} ${String(m.hora_inicio || '').slice(0, 5)}–${String(m.hora_fin || '').slice(0, 5)}`
+                : m.horario || 'Sin horario';
+              return (
+                <label
+                  key={m.id_materia}
+                  className={`carrito-opcion ${enCarrito ? 'elegida' : ''} ${m.bloqueada ? 'bloqueada' : ''} ${cruza ? 'cruce' : ''}`}
+                >
+                  <input
+                    type="checkbox"
+                    checked={enCarrito}
+                    disabled={m.bloqueada}
+                    onChange={() => toggleMateria(m.id_materia)}
+                  />
+                  <span className="carrito-opcion-info">
+                    <strong>{m.nombre_curso}</strong>
+                    <span className="chips-fila">
+                      <span className="chip teal">{m.id_materia}</span>
+                      <span className="chip">{m.creditos} créditos</span>
+                      <span className="chip">{m.cupos} cupos</span>
+                      <span className="chip">{horario}</span>
+                      <span className="chip">Semestre {m.semestre}</span>
+                      <span className="chip">{m.obligatoria ? 'Obligatoria' : 'Electiva'}</span>
+                      {m.bloqueada && (
+                        <span className="chip red">
+                          Bloqueada · Falta: {m.requisitos_faltantes.map((r) => r.nombre_curso).join(', ')}
+                        </span>
+                      )}
+                    </span>
+                  </span>
+                </label>
+              );
+            })}
+          </div>
+        )}
 
         {/* Carrito lateral */}
         <aside

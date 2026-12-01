@@ -5,12 +5,16 @@ import Login from './components/Login';
 import RecoverPassword from './components/RecoverPassword';
 import CambioClave from './components/CambioClave';
 import Resumen from './views/Resumen';
-import Matricular from './views/Matricular';
-import Registro from './views/Registro';
-import MisNotas from './views/MisNotas';
-import MisTareas from './views/MisTareas';
-import { IngresarNotas, TareasProfesor, ReportesProfesor } from './views/ProfesorVistas';
-import { CatalogoAdmin, CuentasAdmin, type ModuloKey } from './views/AdminVistas';
+import Matricular from './views/estudiante/Matricular';
+import Registro from './views/estudiante/Registro';
+import MisNotas from './views/estudiante/MisNotas';
+import MisTareas from './views/estudiante/MisTareas';
+import IngresarNotas from './views/profesor/IngresarNotas';
+import TareasProfesor from './views/profesor/TareasProfesor';
+import ReportesProfesor from './views/profesor/ReportesProfesor';
+import { CatalogoAdmin, type ModuloKey } from './views/admin/CatalogoAdmin';
+import CuentasAdmin from './views/admin/CuentasAdmin';
+import PlanPrograma from './views/admin/PlanPrograma';
 
 type Vista = 'login' | 'recuperar' | 'cambio' | 'app';
 
@@ -50,6 +54,8 @@ export default function App() {
   const [temaOscuro, setTemaOscuro] = useState(true);
   // Cuenta con clave temporal: exige cambio antes de entrar
   const [pendienteCambio, setPendienteCambio] = useState<{ usuario: string; clave: string } | null>(null);
+  // Plan de estudios abierto desde Programas (drill-down del admin)
+  const [planPrograma, setPlanPrograma] = useState<string | null>(null);
 
   const alternarTema = useCallback(() => {
     setTemaOscuro((oscuro) => {
@@ -171,7 +177,10 @@ export default function App() {
             <button
               key={item.key}
               className={`sidebar-item ${item.key === seccion ? 'active' : ''}`}
-              onClick={() => setSeccion(item.key)}
+              onClick={() => {
+                setPlanPrograma(null);
+                setSeccion(item.key);
+              }}
             >
               <span>{item.icon}</span>
               <span>{item.label}</span>
@@ -188,6 +197,14 @@ export default function App() {
             <b style={{ color: 'var(--text)' }}>{seccionActual?.label}</b>
           </div>
           <div className="header-right">
+            <button
+              className="btn-tema-cabecera"
+              onClick={alternarTema}
+              title={temaOscuro ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro'}
+              aria-label="Cambiar tema"
+            >
+              <span aria-hidden="true">{temaOscuro ? '☀' : '☾'}</span>
+            </button>
             <span className="header-chip">{sesion.rol}</span>
             <span>Hola, <b style={{ color: 'var(--text)' }}>{sesion.usuario}</b></span>
             <button className="btn-logout" onClick={cerrarSesion}>Cerrar sesión</button>
@@ -227,8 +244,13 @@ export default function App() {
           {seccion === 'ingresarnotas' && sesion.rol === 'Profesor' && <IngresarNotas idProfesor={sesion.id_persona!} />}
           {seccion === 'tareas' && sesion.rol === 'Profesor' && <TareasProfesor idProfesor={sesion.id_persona!} />}
           {seccion === 'reportes' && sesion.rol === 'Profesor' && <ReportesProfesor idProfesor={sesion.id_persona!} />}
+          {seccion === 'programas' && sesion.rol === 'Administrador' && planPrograma && (
+            <PlanPrograma idPrograma={planPrograma} onVolver={() => setPlanPrograma(null)} />
+          )}
           {(['facultades', 'programas', 'materias', 'profesores', 'estudiantes', 'periodos'] as ModuloKey[]).includes(seccion as ModuloKey) &&
-            sesion.rol === 'Administrador' && <CatalogoAdmin modulo={seccion as ModuloKey} />}
+            sesion.rol === 'Administrador' && !(seccion === 'programas' && planPrograma) && (
+              <CatalogoAdmin modulo={seccion as ModuloKey} onAbrirPlan={setPlanPrograma} />
+            )}
           {seccion === 'cuentas' && sesion.rol === 'Administrador' && (
             <CuentasAdmin usuarioAdmin={sesion.usuario} claveAdmin={claveActiva} />
           )}
@@ -242,7 +264,6 @@ export default function App() {
           <span>Ingenieria de Sistemas · UCC Sede Cali</span>
         </footer>
       </div>
-      {botonTema}
     </div>
   );
 }

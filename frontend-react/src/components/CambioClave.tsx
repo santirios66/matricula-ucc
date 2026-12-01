@@ -86,14 +86,17 @@ export default function CambioClave({ usuario, claveActual, onCompletar, onCance
               onChange={(e) => setConfirma(e.target.value)}
               required
               autoComplete="new-password"
+              style={{ paddingRight: 56 }}
             />
             <button
               type="button"
               className="btn-ver-clave"
               onClick={() => setVerClave((v) => !v)}
               aria-pressed={verClave}
+              aria-label={verClave ? 'Ocultar clave' : 'Ver clave'}
+              title={verClave ? 'Ocultar clave' : 'Ver clave'}
             >
-              {verClave ? 'Ocultar' : 'Ver'}
+              {verClave ? '🙈' : '👁'}
             </button>
           </div>
 

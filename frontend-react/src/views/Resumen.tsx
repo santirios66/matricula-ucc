@@ -33,6 +33,7 @@ export default function Resumen({ rol, cedula, onNavegar }: ResumenProps) {
   const [nombre, setNombre] = useState('');
   const [tareaProxima, setTareaProxima] = useState<Tarea | null>(null);
   const [materiasActuales, setMateriasActuales] = useState<{ id_matricula: string; id_materia: string; nombre: string; creditos: number; nota: number | null }[]>([]);
+  const [grafico, setGrafico] = useState<{ periodo: string | null; total: number; porMateria: { id: string; nombre: string; n: number }[] } | null>(null);
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -95,12 +96,28 @@ export default function Resumen({ rol, cedula, onNavegar }: ResumenProps) {
             materias: mias.length, estudiantes: 0, periodos: 0,
           });
         } else {
-          const [materias, estudiantes, periodos, profesores] = await Promise.all([
+          const [materias, estudiantes, periodos, profesores, matriculas] = await Promise.all([
             get<Materia[]>('/materias/'),
             get<Estudiante[]>('/estudiantes/'),
             get<Periodo[]>('/periodos/'),
             get<unknown[]>('/profesores/'),
+            getAuth<Matricula[]>('/matriculas/'),
           ]);
+          // Periodo activo: el vigente hoy; si no hay, el mas reciente por fecha_fin
+          const hoy = new Date();
+          const vigente = periodos.find((p) => {
+            const ini = p.fecha_inicio ? new Date(p.fecha_inicio + 'T00:00:00') : null;
+            const fin = p.fecha_fin ? new Date(p.fecha_fin + 'T23:59:59') : null;
+            return ini && fin && hoy >= ini && hoy <= fin;
+          });
+          const activo = vigente || [...periodos].sort((a, b) => String(b.fecha_fin || '').localeCompare(String(a.fecha_fin || '')))[0] || null;
+          const delPeriodo = activo ? matriculas.filter((m) => m.periodo === activo.periodo) : [];
+          const conteo: Record<string, number> = {};
+          delPeriodo.forEach((m) => { conteo[m.id_materia] = (conteo[m.id_materia] || 0) + 1; });
+          const porMateria = materias
+            .map((m) => ({ id: m.id_materia, nombre: m.nombre_curso, n: conteo[m.id_materia] || 0 }))
+            .sort((a, b) => b.n - a.n || String(a.id).localeCompare(String(b.id)));
+          setGrafico({ periodo: activo?.periodo ?? null, total: delPeriodo.length, porMateria });
           setStats({
             tareas: materias.length, pendientes: estudiantes.length,
             entregadas: profesores.length, notas: periodos.length,
@@ -138,6 +155,8 @@ export default function Resumen({ rol, cedula, onNavegar }: ResumenProps) {
   // Calcular porcentaje para barras de progreso
   const pctEntregadas = stats.tareas > 0 ? Math.round((stats.entregadas / stats.tareas) * 100) : 0;
   const pctPromedio = stats.promedio != null ? Math.round((stats.promedio / 5) * 100) : 0;
+  const barrasDatos = grafico ? grafico.porMateria.filter((x) => x.n > 0) : [];
+  const barraMax = Math.max(1, ...barrasDatos.map((x) => x.n));
 
   return (
     <>
@@ -232,6 +251,35 @@ export default function Resumen({ rol, cedula, onNavegar }: ResumenProps) {
           </>
         )}
       </div>
+
+      {/* Matriculas por materia (admin): como el panel original */}
+      {rol === 'Administrador' && grafico && (
+        <div className="stat-card">
+          <div className="registro-header">
+            <div>
+              <h3 className="section-title" style={{ fontSize: 16 }}>Matrículas por materia</h3>
+              <p className="section-sub">
+                {grafico.periodo
+                  ? `Periodo ${grafico.periodo} · ${grafico.total} matrículas registradas`
+                  : 'Sin periodos configurados'}
+              </p>
+            </div>
+          </div>
+          <div className="barras">
+            {barrasDatos.length > 0 ? barrasDatos.map((x) => (
+              <div key={x.id} className="barra-fila">
+                <span className="barra-nombre" title={`${x.id} · ${x.nombre}`}>{x.id} · {x.nombre}</span>
+                <span className="barra-pista">
+                  <span className="barra" style={{ width: `${(x.n / barraMax) * 100}%` }} />
+                </span>
+                <span className="barra-valor">{x.n}</span>
+              </div>
+            )) : (
+              <p className="section-sub">Sin matrículas en este periodo todavía.</p>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* Tarea proxima (estudiante) */}
       {rol === 'Estudiante' && tareaProxima && (

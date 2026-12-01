@@ -885,20 +885,25 @@ tbody tr:hover { background: var(--surface-2); }
   border: 1px solid rgba(251, 191, 36, 0.12);
 }
 
-/* ====== Ver/ocultar clave en campos de password ====== */
+/* ====== Ver/ocultar clave: boton circular con icono de ojo (como el portal original) ====== */
 .input-group { position: relative; }
 .btn-ver-clave {
   position: absolute;
-  right: 8px;
-  bottom: 7px;
-  padding: 4px 10px;
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--text-3);
-  border-radius: var(--radius-sm);
-  transition: color .2s;
+  right: 10px;
+  bottom: 8px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  font-size: 15px;
+  line-height: 1;
+  transition: border-color .15s, background .15s, transform .15s;
 }
-.btn-ver-clave:hover { color: var(--teal); }
+.btn-ver-clave:hover { border-color: var(--teal-border); background: var(--teal-soft); transform: scale(1.08); }
+.btn-ver-clave:active { transform: scale(0.92); }
 
 /* ====== Boton flotante de tema claro/oscuro (estado solo en memoria) ====== */
 .btn-tema {
@@ -959,6 +964,167 @@ body.tema-claro .materia-card.bloqueada { border-color: rgba(15, 23, 42, 0.2); }
 body.tema-claro .materia-card-pie { border-top-color: rgba(15, 23, 42, 0.08); }
 body.tema-claro .carrito-barra { background: rgba(15, 23, 42, 0.08); }
 body.tema-claro .carrito-item { background: rgba(15, 23, 42, 0.03); border-color: rgba(15, 23, 42, 0.07); }
+
+/* ====== Boton de tema en la cabecera (no choca con el footer) ====== */
+.btn-tema-cabecera {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-2);
+  font-size: 15px;
+  transition: border-color .2s, color .2s;
+}
+.btn-tema-cabecera:hover { border-color: var(--teal-border); color: var(--teal); }
+
+/* ====== Franja de indicadores (catalogos y plan) ====== */
+.franja-indicadores { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 6px; }
+.indicador-chip {
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  font-size: 12px;
+  color: var(--text-2);
+}
+.indicador-chip b { color: var(--teal); margin-left: 6px; }
+
+/* ====== Selector de horario (materias) ====== */
+.horario-card {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-2);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.horario-cab { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.horario-dias { display: flex; flex-wrap: wrap; gap: 6px; }
+.dia-chip {
+  padding: 7px 13px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  font-size: 12px;
+  color: var(--text-2);
+  transition: all .15s;
+}
+.dia-chip:hover { border-color: var(--teal-border); }
+.dia-chip.activo { background: var(--teal-soft); border-color: var(--teal-border); color: var(--teal); font-weight: 600; }
+.horario-horas { display: flex; align-items: flex-end; gap: 12px; }
+.hora-campo { display: flex; flex-direction: column; gap: 4px; }
+.hora-etiqueta { font-size: 10px; text-transform: uppercase; letter-spacing: 1px; color: var(--text-3); font-weight: 600; }
+.hora-campo input {
+  padding: 9px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-3);
+  color: var(--text);
+  font-size: 14px;
+  outline: none;
+}
+.hora-flecha { color: var(--text-3); padding-bottom: 10px; }
+.horario-atajos { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.atajo-hora {
+  padding: 5px 11px;
+  border-radius: var(--radius-sm);
+  border: 1px dashed var(--border-2);
+  font-size: 11px;
+  color: var(--text-2);
+  transition: all .15s;
+}
+.atajo-hora:hover { border-color: var(--teal-border); color: var(--teal); }
+.horario-previa { display: flex; flex-direction: column; gap: 8px; padding-top: 12px; border-top: 1px solid var(--border); }
+.horario-previa-texto { font-size: 13px; color: var(--text-2); }
+.horario-previa-texto b { color: var(--teal); }
+.horario-dur { color: var(--cyan); margin-left: 4px; }
+.horario-linea { position: relative; height: 6px; border-radius: 3px; background: var(--surface-2); }
+.horario-rango { position: absolute; top: 0; height: 100%; border-radius: 3px; background: linear-gradient(90deg, var(--teal), var(--cyan)); box-shadow: 0 0 8px var(--teal-soft); transition: left .2s, width .2s; }
+.horario-escala { display: flex; justify-content: space-between; font-size: 9.5px; color: var(--text-3); }
+
+/* ====== Plan de estudios ====== */
+.plan-grupo { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
+.plan-lista { display: flex; flex-direction: column; gap: 8px; }
+.plan-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 13px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-2);
+  transition: border-color .2s;
+}
+.plan-item:hover { border-color: var(--border-2); }
+.plan-info { display: flex; flex-direction: column; gap: 6px; }
+.plan-info strong { font-size: 14px; }
+.plan-acciones { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.plan-acciones select {
+  width: 84px;
+  padding: 7px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-3);
+  color: var(--text);
+  font-size: 13px;
+  outline: none;
+}
+
+/* ====== Barras: matriculas por materia (resumen admin) ====== */
+.barras { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; }
+.barra-fila { display: grid; grid-template-columns: minmax(140px, 240px) 1fr 34px; align-items: center; gap: 12px; }
+.barra-nombre { font-size: 12px; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.barra-pista { display: block; height: 8px; border-radius: 4px; background: var(--surface-2); overflow: hidden; }
+.barra { display: block; height: 100%; border-radius: 4px; background: linear-gradient(90deg, var(--teal), var(--cyan)); box-shadow: 0 0 8px var(--teal-soft); transition: width .6s cubic-bezier(0.4, 0, 0.2, 1); }
+.barra-valor { font-size: 12px; font-weight: 700; color: var(--teal); text-align: right; }
+
+/* ====== Vista tablero/lista (matricular) ====== */
+.vista-switch {
+  display: inline-flex;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  margin-bottom: 14px;
+  background: var(--surface);
+}
+.vista-switch button { padding: 8px 16px; font-size: 12px; font-weight: 600; color: var(--text-3); transition: all .15s; }
+.vista-switch button.activo { background: var(--teal-soft); color: var(--teal); }
+
+/* ====== Lista de materias con casillas (matricular) ====== */
+.matricular-lista { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.carrito-opcion {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-2);
+  cursor: pointer;
+  transition: border-color .15s, background .15s;
+}
+.carrito-opcion:hover { border-color: var(--border-2); }
+.carrito-opcion.elegida { border-color: var(--teal-border); background: var(--teal-soft); }
+.carrito-opcion.cruce { border-color: var(--warning); }
+.carrito-opcion.bloqueada { opacity: 0.5; cursor: not-allowed; }
+.carrito-opcion input { accent-color: var(--teal); margin-top: 3px; }
+.carrito-opcion-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.carrito-opcion strong { font-size: 14px; }
+.chips-fila { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; }
+
+/* ====== Programas agrupados por facultad ====== */
+.grupo-fila th {
+  background: var(--surface);
+  color: var(--text-2);
+  font-size: 12px;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
 
 /* Barra de creditos con glow */
 .carrito-barra {
@@ -1244,12 +1410,89 @@ body.tema-claro .carrito-item { background: rgba(15, 23, 42, 0.03); border-color
   transition: all .18s ease;
 }
 
-/* ====== Responsive ====== */
+/* ====== Responsive: tablet, celular y cualquier tamano de pantalla ====== */
+
+/* Tablet: sidebar un poco mas compacto */
+@media (max-width: 1100px) {
+  .app-shell { grid-template-columns: 220px 1fr; }
+  .app-content { padding: 24px; gap: 20px; }
+}
+
+/* Tablet vertical / celular grande: el menu pasa arriba como barra deslizable */
 @media (max-width: 768px) {
   .app-shell { grid-template-columns: 1fr; }
-  .app-sidebar { display: none; }
-  .app-content { padding: 16px; }
-  .app-header { padding: 0 16px; }
+  .app-sidebar {
+    flex-direction: row;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border-right: none;
+    border-bottom: 1px solid var(--border);
+  }
+  .sidebar-brand {
+    padding-bottom: 0;
+    border-bottom: none;
+    margin-bottom: 0;
+    flex-shrink: 0;
+  }
+  .sidebar-brand > div:last-child > div:last-child { display: none; }
+  .sidebar-label { display: none; }
+  .sidebar-nav {
+    flex-direction: row;
+    gap: 4px;
+    overflow-x: auto;
+    flex: 1;
+    scrollbar-width: none;
+  }
+  .sidebar-nav::-webkit-scrollbar { display: none; }
+  .sidebar-item { padding: 8px 12px; font-size: 12px; white-space: nowrap; flex-shrink: 0; }
+  .sidebar-item span:first-child { width: 16px; font-size: 13px; }
+  .app-main { min-height: 0; }
+  .app-content { padding: 16px; gap: 16px; }
+  .app-header {
+    height: auto;
+    min-height: 56px;
+    padding: 8px 16px;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .header-right { gap: 10px; flex-wrap: wrap; }
   .stat-grid { grid-template-columns: 1fr 1fr; }
+  .form-grid { grid-template-columns: 1fr 1fr; }
+  .registro-header { flex-direction: column; align-items: stretch; }
+  .filtros-row { flex-direction: column; align-items: stretch; }
+  .filtros-row .input-field,
+  .filtros-row select { width: 100% !important; }
+  .plan-item { flex-direction: column; align-items: stretch; }
+  .plan-acciones { justify-content: flex-start; }
+  .barras { gap: 8px; }
+  .barra-fila { grid-template-columns: minmax(90px, 150px) 1fr 28px; gap: 8px; }
   .app-footer { padding: 12px 16px; flex-direction: column; text-align: center; }
+  .login-card { padding: 28px 22px; }
+}
+
+/* Celular: todo en una sola columna y controles compactos */
+@media (max-width: 480px) {
+  .app-sidebar { padding: 8px; gap: 8px; }
+  .sidebar-item { padding: 7px 10px; font-size: 11.5px; }
+  .app-content { padding: 12px; gap: 14px; }
+  .app-header { padding: 8px 12px; }
+  .header-left { display: none; }
+  .header-right { font-size: 11px; gap: 8px; }
+  .stat-grid { grid-template-columns: 1fr; }
+  .form-grid { grid-template-columns: 1fr; }
+  .welcome-banner { flex-direction: column; align-items: flex-start; gap: 12px; }
+  .stat-card { padding: 16px; }
+  .stat-value { font-size: 26px; }
+  .semestre-columna { flex: 0 0 85vw; }
+  .horario-horas { flex-wrap: wrap; }
+  .horario-atajos { gap: 5px; }
+  .vista-switch { width: 100%; }
+  .vista-switch button { flex: 1; }
+  .login-screen { padding: 16px; }
+  .login-card { padding: 24px 18px; }
+  .barra-fila { grid-template-columns: minmax(70px, 110px) 1fr 24px; }
+  .acciones-grid { grid-template-columns: 1fr 1fr; }
+  .grupo-fila th { font-size: 10.5px; }
+  .btn-ver-clave { width: 28px; height: 28px; right: 8px; }
 }
