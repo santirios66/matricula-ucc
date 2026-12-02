@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from 'react';
+import { Fragment, useEffect, useState, useCallback } from 'react';
 import { get, getAuth } from '../../api/client';
 import type { Matricula, Materia } from '../../api/types';
 
@@ -10,8 +10,8 @@ const DIAS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
 const DIAS_CORTOS = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
 const HORA_INICIO = 6;
 const HORAS = 16; // de 06:00 a 22:00
-const ALTO_HORA = 52; // px por hora
-const ALTO_ENCABEZADO = 34;
+const ALTO_HORA = 52; // px por hora (fila de la rejilla)
+const ALTO_ENCABEZADO = 34; // px de la fila de dias
 
 const PALETA = [
   '#00d4aa', '#22d3ee', '#a78bfa', '#fbbf24', '#f87171', '#34d399',
@@ -38,7 +38,7 @@ export default function Horario({ cedula }: HorarioProps) {
         getAuth<Matricula[]>('/matriculas/'),
         get<Materia[]>('/materias/'),
       ]);
-      setMatriculas(mats.filter((m) => m.estado === 'Activa'));
+      setMatriculas(mats);
       setMaterias(info);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No se pudo cargar el horario.');
@@ -98,23 +98,32 @@ export default function Horario({ cedula }: HorarioProps) {
         </div>
       </div>
 
-      <div className="stat-card horario-card" style={{ padding: 16, overflowX: 'auto' }}>
+      <div className="stat-card" style={{ padding: 16, overflowX: 'auto' }}>
         <div
           className="horario-grid"
-          style={{ gridTemplateColumns: `56px repeat(${DIAS.length}, minmax(110px, 1fr))` }}
+          style={{
+            gridTemplateColumns: `56px repeat(${DIAS.length}, minmax(110px, 1fr))`,
+            gridTemplateRows: `${ALTO_ENCABEZADO}px repeat(${HORAS}, ${ALTO_HORA}px)`,
+          }}
         >
-          {/* Encabezado de dias */}
+          {/* Encabezado de dias (fila 1) */}
           <div className="horario-esquina" />
           {DIAS_CORTOS.map((d) => (
             <div key={d} className="horario-dia">{d}</div>
           ))}
 
-          {/* Celdas: una etiqueta de hora + una celda por dia, fila por fila */}
+          {/* Rejilla: por cada hora, su etiqueta + una celda por dia (7 por fila) */}
           {Array.from({ length: HORAS }, (_, i) => HORA_INICIO + i).map((h) => (
-            <div key={`h-${h}`} className="horario-hora">{String(h).padStart(2, '0')}:00</div>
-          ))}
-          {Array.from({ length: HORAS * DIAS.length }, (_, i) => (
-            <div key={`c-${i}`} className="horario-celda" />
+            <Fragment key={`fila-${h}`}>
+              <div className="horario-hora">{String(h).padStart(2, '0')}:00</div>
+              {DIAS.map((dia, col) => (
+                <div
+                  key={`${h}-${dia}`}
+                  className="horario-celda"
+                  style={col === DIAS.length - 1 ? { borderRight: '1px solid var(--border)' } : undefined}
+                />
+              ))}
+            </Fragment>
           ))}
 
           {/* Bloques de materias, posicionados sobre la rejilla */}
