@@ -7,7 +7,7 @@ Guia verificada contra el codigo actual del repo. Requisitos: **Python 3.10+** y
 1. Instala PostgreSQL y deja el servicio iniciado.
 2. En pgAdmin (o `psql`) crea una base vacia, por ejemplo `Matricula`.
 
-## 2. Migraciones V1 a V10, en orden
+## 2. Migraciones V1 a V12, en orden
 
 Aplica cada archivo de `backend/migrations/` en pgAdmin con **Query Tool** (abrir, pegar, ejecutar) o con `psql -d Matricula -f ...`. El orden es obligatorio porque unas tablas referencian a otras; todas son idempotentes (pueden repetirse sin romper datos):
 
@@ -23,6 +23,8 @@ Aplica cada archivo de `backend/migrations/` en pgAdmin con **Query Tool** (abri
 | 8 | `V8__requisitos.sql` | Tabla `requisitos` (materias previas). |
 | 9 | `V9__matricula_cabecera.sql` | Tabla `matriculas_lote` (radicado) y `matriculas.id_lote`. |
 | 10 | `V10__horario_materias.sql` | `materias.dia`, `hora_inicio`, `hora_fin`. |
+| 11 | `V11__recuperacion_clave.sql` | Columnas de token de recuperacion en `usuarios`. |
+| 12 | `V12__auditoria.sql` | Auditoria de catalogos y `profesores.correo`. |
 
 ## 3. backend/.env
 
@@ -38,7 +40,7 @@ DB_PASSWORD=tu_contrasena
 
 Ajusta `DB_PORT` si tu PostgreSQL usa otro puerto y `DB_NAME` si llamaste distinta la base. `DB_HOST`, `DB_NAME`, `DB_USER` y `DB_PASSWORD` son obligatorios; si falta alguno, la API falla con `RuntimeError: Faltan variables de entorno...`.
 
-Nota: **no existe un archivo `.env.example` en el repositorio** (pendiente). `backend/.env` esta en `.gitignore` y no se publica. La plantilla antigua `backend/app/conexion_ejemplo.py` pertenece al legado de escritorio y no la usa la API.
+Copia `backend/.env.example` como punto de partida: documenta las `DB_*`, las `SMTP_*` del correo de recuperacion, `CORS_ORIGINS` y `JWT_SECRET`. `backend/.env` esta en `.gitignore` y no se publica.
 
 ## 4. Entorno virtual y dependencias
 
@@ -49,7 +51,7 @@ python -m venv .venv
 pip install -r requirements.txt
 ```
 
-`requirements.txt`: fastapi, uvicorn, psycopg2-binary, reportlab, python-dotenv, python-multipart. (La app de escritorio de `escritorio/` usaba ademas customtkinter y pillow; no se necesitan para la API ni el portal.)
+`requirements.txt`: fastapi, uvicorn, psycopg2-binary, reportlab, python-dotenv, python-multipart y PyJWT.
 
 ## 5. Cuenta admin inicial
 
@@ -78,10 +80,12 @@ La API queda en `http://localhost:8000`. Verifica:
 En otra terminal, desde la raiz del repo:
 
 ```powershell
-python frontend/servir.py
+cd frontend-react
+npm install
+npm run dev
 ```
 
-Abre **exactamente** `http://localhost:5173 (el CORS del backend solo autoriza ese origen; no abras index.html con doble clic). Entra como `admin` con la clave temporal, cambiala y desde **Cuentas** crea las cuentas de estudiante y profesor que necesites.
+Abre `http://localhost:5174` (el CORS de la API autoriza ese origen por defecto). Entra como `admin` con la clave temporal, cambiala y desde **Cuentas** crea las cuentas de estudiante y profesor que necesites.
 
 ## 8. Datos de referencia (opcional, demo)
 
@@ -100,7 +104,7 @@ Con V2 + estos scripts el estudiante 1001 ve un tablero con varios semestres, ma
 
 ## 9. Verificacion rapida
 
-1. Login como admin en `http://localhost:5173`: aparece el menu completo de administrador.
+1. Login como admin en `http://localhost:5174`: aparece el menu completo de administrador.
 2. Crea una cuenta de estudiante desde **Cuentas** (usa una cedula registrada en Estudiantes) y una de profesor (usa un ID de Profesores).
 3. Entra como estudiante: **Matricular** muestra el tablero por semestre con el carrito a la derecha.
 4. Entra como profesor: **Ingresar notas** lista solo sus materias; **Tareas** permite crear una tarea y ver entregas.

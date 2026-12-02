@@ -42,5 +42,5 @@ Estado en la rama `feature/pro`: las limitaciones originales del portal HTML se 
 
 ## Legado
 
-- **`escritorio/` no se mantiene:** la app Tkinter original queda solo como referencia.
+- ~~**`escritorio/` no se mantiene:** la app Tkinter original quedaba como referencia~~ **Retirada:** el legado de escritorio y el portal HTML estatico se eliminaron del repositorio (su historia queda en git); la version mantenida es la API FastAPI con el portal React.
 - **Mezcla de epocas en `backend/app`:** ~~db_postgres, seguridad y conexion del legado revueltos~~ **Resuelto.** El backend se organizo en `core/` (conexion y consultas), `security/` (hash PBKDF2, JWT, dependencias por rol) y `services/` (correos con plantilla HTML, calculo de notas, almacenamiento); los archivos en la raiz de `app/` son fachadas de una linea para compatibilidad.

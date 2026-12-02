@@ -1,60 +1,45 @@
-# Portal web (frontend/)
+# Portal web (frontend-react/)
 
-Guia del portal estatico de `frontend/`: HTML/CSS/JavaScript puro, sin npm, sin build y sin Node. El navegador consume la API FastAPI directamente.
+Guia del portal **React 19 + TypeScript + Vite**. Arranca con `npm run dev` desde `frontend-react/` y queda en `http://localhost:5174`.
 
-## 1. Arrancar
+La sesion vive **solo en memoria** (nada en `localStorage` ni cookies, decision de seguridad): al recargar vuelve al login. Cada peticion envia `Authorization: Bearer` con el JWT del login.
 
-```powershell
-# Terminal 1 — API (desde backend/)
-cd backend
-uvicorn app.main:app --reload
+## Que ve cada rol
 
-# Terminal 2 — portal (desde la raiz del repo)
-python frontend/servir.py
-```
+### Estudiante
 
-Abre **exactamente** `http://localhost:5173` (el CORS del backend solo autoriza ese origen). No abras `index.html` con doble clic. Deten cada servidor con Ctrl+C.
+| Vista | Que puede hacer |
+|---|---|
+| **Resumen** | Banner con su nombre y promedio, tarjetas con barras (tareas, notas, promedio), materias del periodo con su nota, proxima entrega y acciones rapidas. |
+| **Matricular** | Tablero por semestres (arrastrar y soltar al carrito) o vista Lista con casillas. Candados en materias bloqueadas por requisito, aviso de cruces de horario, cupos restantes ("Quedan N"), barra de creditos 6-19 y confirmacion con radicado. El bloque **Mi matricula del periodo** permite quitar, agregar y eliminar la matricula mientras el periodo no haya comenzado; en curso queda en solo lectura. |
+| **Registro academico** | Selector de periodo, promedio del semestre y acumulado ponderados por creditos, situacion academica (Normal/En riesgo) y tabla de materias con estado. Periodos con matriculas pero no configurados muestran aviso. |
+| **Mis notas** | Filtro por materia y periodo; N1/N2/N3, definitiva y estado; chip "Calculada" cuando viene de tareas; actividades calificadas agrupadas por materia. |
+| **Mis tareas** | Filtro por materia y periodo; tarjetas con estado (Entregado/Pendiente/No entrego), subida de archivos (PDF/MP4/WebM hasta 20 MB) con comentario y descarga del archivo de apoyo. |
+| **Mis documentos** | Recibo de matricula y boletin de notas en PDF. |
 
-## 2. Sesion y seguridad
+### Profesor
 
-- Login con `POST /auth/login`. Si responde `debe_cambiar_clave: true`, se abre el dialogo obligatorio de cambio de clave antes de entrar.
-- La sesion vive **solo en memoria** (variable `SESION` en `app.js`): nada en `localStorage`, `sessionStorage` ni cookies. **Cerrar sesion** la borra y vuelve al login.
-- Cada peticion autenticada envia `X-Usuario`/`X-Clave` (tambien las descargas de PDF, con `fetch` + blob).
-- `401`/`403` se muestran como "No tienes permiso para esta accion"; otros errores muestran el `detail` del servidor tal cual.
-- Boton flotante de **tema claro/oscuro** (estado solo en memoria; se pierde al recargar).
+| Vista | Que puede hacer |
+|---|---|
+| **Resumen** | Tarjetas de tareas publicadas y entregas recibidas de sus materias. |
+| **Ingresar notas** | Selector de sus materias; tabla de matriculados con sugerencias calculadas por momento, guardar o actualizar nota y borrar la manual (vuelve la calculada). |
+| **Tareas** | Crear tareas (tipo, momento, fecha limite, descripcion), filtro por materia, ver entregas expandibles con calificacion y calificacion directa en quiz/examen. |
+| **Reportes** | PDF de notas o recibo de cualquier estudiante matriculado en sus materias. |
 
-## 3. Administrador
+### Administrador
 
-Menu: **Resumen · Facultades · Programas · Materias · Profesores · Estudiantes · Periodos · Cuentas**.
+| Vista | Que puede hacer |
+|---|---|
+| **Resumen** | Totales de catalogos y grafico de barras de matriculas por materia del periodo activo. |
+| **Catalogos** (6) | Facultades, programas, materias, profesores, estudiantes y periodos: busqueda, filtro por facultad (programas y materias), franja de indicadores relacionados, crear, editar (materias con selector visual de horario) y paginacion de 20 filas. |
+| **Plan de estudios** | Desde Programas: materias agrupadas por semestre, cambiar semestre, obligatoria/electiva, quitar y agregar solo materias de la facultad que falten. |
+| **Cuentas** | Crear cuentas de estudiante y profesor con clave temporal y restablecer claves. |
 
-- **Resumen:** totales de cada catalogo, grafico de matriculas del periodo activo por materia y accesos directos.
-- **Facultades / Profesores / Estudiantes:** directorios con busqueda y registro (`POST` correspondiente).
-- **Programas:** directorio con busqueda y filtro por facultad; cada programa abre su **plan de estudios** (`GET /programas/{id}/plan`): materias agrupadas por semestre, cambiar semestre u obligatoria (`PUT`), quitar del plan (`DELETE`) y agregar (`POST`).
-- **Materias:** directorio con busqueda, filtro por facultad, editor con **selector visual de horario** (dia y horas, V10), editar (`PUT /materias/{id}`) y eliminar (`DELETE /materias/{id}`, bloqueado si hay referencias).
-- **Periodos:** lista y creacion de periodos con su ventana de fechas (`POST /periodos/`).
-- **Cuentas:** crear cuenta de estudiante o de profesor y restablecer claves; la clave temporal se muestra una sola vez.
+## Detalles de interfaz
 
-## 4. Estudiante
+- **Tema oscuro** por defecto y **tema claro** desde el boton de la cabecera (mismo design system, estado en memoria).
+- **Responsive**: en tablet el menu pasa a barra superior deslizable; en celular todo se apila en una columna.
+- **Login**: boton de ojo para ver/ocultar la clave; claves temporales exigen cambio obligatorio antes de entrar; recuperacion en 3 pasos (pedir codigo al correo, escribir el codigo, nueva clave).
+- Los errores de la API (409/422/429 con `detail`) se muestran en banners inline con el mensaje exacto del backend.
 
-Menu: **Matricular · Registro academico · Mis notas · Mis tareas · Mis documentos**.
-
-- **Matricular:** arriba, el bloque **"Mi matricula del periodo"** con selector de periodo: muestra las materias ya matriculadas (codigo, nombre, creditos, estado); si el periodo **aun no comienza**, permite quitar/agregar materias con `PUT /matriculas/{id}` y eliminar la matricula con `DELETE /matriculas/{id}`; si ya comenzo, es **solo lectura**. Debajo, el **tablero por semestre** con las materias del plan (`materias-disponibles`): las bloqueadas por requisito muestran candado y lo que falta; las disponibles se agregan al **carrito** (clic o arrastre) con validacion de creditos 6-19 y cruce de horario en vivo; la confirmacion usa `POST /matriculas/lote` y devuelve el radicado.
-- **Registro academico:** selector de periodos (los que tienen matriculas) y tabla por materia con creditos, calificacion, nota final y estado (`Cursando` si el periodo esta abierto; si no `Aprobada`/`Reprobada`/`Sin nota`), mas promedio del semestre, acumulado y situacion academica. Consulta `GET /estudiantes/{cedula}/matriculas?periodo=`.
-- **Mis notas:** selectores **Materia** y **Periodo** (por defecto "Todas"/"Todos") que filtran las cifras, la tabla y la seccion **Calificaciones por actividad**, agrupada por materia (tipo, titulo, fecha y nota); una materia sin actividades muestra "Sin actividades calificadas en esta seleccion".
-- **Mis tareas:** selectores **Materia** y **Periodo**; las cifras (tareas, entregadas, pendientes, no entrego) y la lista se filtran y se **agrupan por materia** cuando esta "Todas". Subida de entregas (`POST /tareas/{id}/entregas`) y descarga de archivos de apoyo.
-- **Mis documentos:** recibo de matricula y boletin de notas en PDF (`GET /pdf/...`).
-
-## 5. Profesor
-
-Menu: **Ingresar notas · Tareas · Reportes**.
-
-- **Ingresar notas:** elige una de **sus** materias; por estudiante matriculado hay sugerencia calculada (`GET /notas/sugerencias/{id_materia}`) y el formulario de las tres notas (`POST /notas/`).
-- **Tareas:** crea tareas con tipo (taller/quiz/examen/trabajo), momento (1 a 3), fecha limite y archivo de apoyo; el selector **Materia** filtra la lista a una de sus materias; **Ver entregas** muestra quien entrego y quien no, descarga archivos y guarda calificaciones (`PUT .../calificacion` o `POST .../calificaciones` para quiz/examen sin archivo).
-- **Reportes:** PDF de recibo y notas de sus estudiantes (`GET /pdf/...` con validacion de permisos).
-
-## 6. Detalles transversales
-
-- El menu se construye desde `MENUS[rol]` en `frontend/app.js`; ningun rol ve los formularios de otro.
-- Animaciones de entrada suaves respetando `prefers-reduced-motion`.
-- `frontend/config.js` apunta a `http://localhost:8000`; `frontend/servir.py` sirve la carpeta en el 5173.
-- Credenciales de la API nunca en el codigo: el backend lee `backend/.env` (ver `docs/instalacion.md`).
+Estructura de archivos y design system: [`frontend-react/README.md`](../frontend-react/README.md).

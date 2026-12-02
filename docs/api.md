@@ -6,22 +6,26 @@ Cobertura: todos los endpoints implementados en `backend/app/routers/` a la fech
 
 ## Autenticacion
 
-Salvo `GET /`, `GET /health`, `POST /auth/login`, `POST /auth/cambiar-clave` y los `GET` de catalogos (`/facultades/`, `/programas/`, `/materias/`, `/profesores/`, `/estudiantes/`, `/periodos/`) y `GET /estudiantes/{cedula}/materias-disponibles`, toda petic exige los encabezados:
+El mecanismo principal es **JWT Bearer**: `POST /auth/login` devuelve un token firmado y cada peticion lo lleva en `Authorization: Bearer <token>`. Como respaldo de compatibilidad se aceptan `X-Usuario`/`X-Clave` (solo HTTP local).
+
+Salvo `GET /`, `GET /health`, `POST /auth/login`, `POST /auth/cambiar-clave` y los `GET` de catalogos (`/facultades/`, `/programas/`, `/materias/`, `/profesores/`, `/estudiantes/`, `/periodos/`) y `GET /estudiantes/{cedula}/materias-disponibles`, toda petic exige autenticacion.
 
 | Encabezado | Contenido |
 |---|---|
-| `X-Usuario` | usuario de la tabla `usuarios` |
-| `X-Clave` | clave en texto plano (solo HTTP local; ver `docs/limitaciones.md`) |
+| `Authorization` | `Bearer <token JWT>` devuelto por el login |
+| `X-Usuario` | respaldo: usuario de la tabla `usuarios` |
+| `X-Clave` | respaldo: clave en texto plano (solo HTTP local) |
 
-Roles posibles: `Administrador`, `Profesor`, `Estudiante` (`seguridad_api.py`).
+Roles posibles: `Administrador`, `Profesor`, `Estudiante` (`seguridad_api.py`). El login se bloquea 10 minutos tras 5 intentos fallidos.
 
 Errores comunes:
 
-- `401` faltan encabezados o credenciales incorrectas: `{"detail": "Usuario o contrasena incorrectos"}`.
+- `401` falta token/credenciales o son incorrectas: `{"detail": "Usuario o contrasena incorrectos"}`.
 - `403` credenciales validas pero rol insuficiente.
 - `404` el recurso referenciado no existe.
 - `409` conflicto de estado (duplicado, cupos, ventana de matricula en curso).
 - `422` validacion de datos o regla de negocio rechazada.
+- `429` demasiados intentos fallidos de login (bloqueo de 10 minutos).
 
 ---
 
@@ -39,8 +43,8 @@ Errores comunes:
 
 ### `POST /auth/login`
 - **Rol:** publico. **Entrada:** `{"usuario": "admin", "clave": "..."}`.
-- **Salida 200:** `{"usuario", "rol", "id_persona", "debe_cambiar_clave"}` (sin sal ni hash). Para el estudiante, `id_persona` es su cedula; para el admin es `null`.
-- **Errores:** `401` credenciales; `422` campos vacios.
+- **Salida 200:** `{"usuario", "rol", "id_persona", "token", "debe_cambiar_clave"}` (sin sal ni hash; `token` es el JWT para `Authorization: Bearer`). Para el estudiante, `id_persona` es su cedula; para el admin es `null`.
+- **Errores:** `401` credenciales; `422` campos vacios; `429` bloqueo temporal por intentos fallidos.
 
 ### `POST /auth/cambiar-clave`
 - **Rol:** cualquier usuario (verifica sus propias credenciales).
@@ -61,6 +65,16 @@ Errores comunes:
 
 ### `POST /auth/crear-cuenta-profesor`
 - Igual al anterior con `{"id_profesor": "PR04"}` y `rol: "Profesor"`. Mismos errores.
+
+### `POST /auth/recuperar-clave`
+- **Rol:** publico. **Entrada:** `{"identificador": "1001 | usuario | correo institucional"}`.
+- **Que hace:** busca al usuario por cedula/usuario o por correo de estudiante **o profesor**, genera un codigo de un solo uso (se guarda solo su hash SHA-256, vence en 15 minutos) y lo envia por correo con plantilla HTML. Sin `SMTP_*` configurado, el modo desarrollo imprime el codigo en consola y lo devuelve en la respuesta.
+- **Salida 200:** `{"mensaje", "modo": "desarrollo" | "correo", "expira_en_minutos", "token" (solo en modo desarrollo)}`.
+
+### `POST /auth/recuperar-clave/confirmar`
+- **Rol:** publico. **Entrada:** `{"token": "<codigo recibido>", "clave_nueva"}`.
+- **Salida 200:** `{"mensaje": "Clave actualizada"}` (marca `debe_cambiar_clave=false`).
+- **Errores:** `404` usuario inexistente; `409` codigo incorrecto o ya usado; `410` codigo vencido; `422` clave nueva invalida.
 
 ---
 
@@ -152,7 +166,7 @@ Todos exigen `Administrador`.
 ### `GET /estudiantes/{cedula}/materias-disponibles`
 - **Rol:** publico.
 - **Que devuelve:** las materias del **plan de estudios del programa del estudiante** (V7), no toda la facultad, con el semestre del plan y el estado academico de cada una: `Aprobada` (definitiva >= 3.0), `Matriculada` (tiene matricula activa en el periodo vigente), `bloqueada: true` mas `requisitos_faltantes: [{id_materia, nombre_curso}]` si le faltan requisitos (V8), o `Disponible`.
-- **Salida 200:** `[{id_estudiante, id_programa, id_facultad, id_materia, nombre_curso, creditos, cupos, horario, id_profesor, dia, hora_inicio, hora_fin, semestre, obligatoria, estado, bloqueada, requisitos_faltantes}]`.
+- **Salida 200:** `[{id_estudiante, id_programa, id_facultad, id_materia, nombre_curso, creditos, cupos, matriculados, cupos_restantes, periodo_cupos, horario, id_profesor, dia, hora_inicio, hora_fin, semestre, obligatoria, estado, bloqueada, requisitos_faltantes}]` — `cupos_restantes` cuenta los cupos libres en el periodo abierto (misma regla del POST/lote).
 - **Errores:** `422` cedula vacia; `404` estudiante inexistente.
 
 ### `GET /estudiantes/{cedula}/matriculas?periodo=...`
@@ -214,6 +228,18 @@ Todos exigen `Administrador`.
 - **Que devuelve:** sugerencia de solo lectura: N1/N2/N3 y definitiva calculadas desde las tareas con `momento` de esa materia para cada estudiante matriculado. Un momento sin calificaciones llega `null`, no 0.
 - **Salida 200:** `[{cedula, nombre, nota1, nota2, nota3, definitiva, estado}]`.
 - **Errores:** `403` materia ajena o rol estudiante; `404` materia inexistente.
+
+### `PUT /notas/{id_nota}`
+- **Rol:** el profesor de la materia o `Administrador`; estudiante `403`.
+- **Entrada:** `{"nota1", "nota2", "nota3"}` (0.0 a 5.0).
+- **Salida 200:** la nota actualizada con `definitiva` y `estado` recalculados.
+- **Errores:** `403` materia ajena al profesor; `404` nota inexistente; `422` fuera de rango.
+
+### `DELETE /notas/{id_nota}`
+- **Rol:** el profesor de la materia o `Administrador`; estudiante `403`.
+- **Que hace:** borra la nota registrada a mano; la matricula vuelve a mostrar la calculada desde tareas.
+- **Salida 200:** `{"mensaje", "id_nota", "id_matricula", "id_materia"}`.
+- **Errores:** `403` materia ajena; `404` nota inexistente.
 
 ---
 

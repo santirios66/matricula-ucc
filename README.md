@@ -1,4 +1,4 @@
-# Matricula UCC — Sistema de matricula academica (API + React)
+# Matricula UCC — Sistema de gestion academica
 
 ![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-API-009688?logo=fastapi&logoColor=white)
@@ -6,57 +6,128 @@
 ![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
+![CI](https://github.com/santirios66/matricula-ucc/actions/workflows/ci.yml/badge.svg)
 
-Sistema de gestion academica para la **Universidad Cooperativa de Colombia, Sede Cali**: una API **FastAPI** con **PostgreSQL**, autenticacion **JWT**, correo de recuperacion de clave y un **portal web en React + TypeScript** (tema oscuro, glassmorphism, arrastrar y soltar). Proyecto de la asignatura de **Ingenieria de Sistemas**.
+Sistema de gestion academica para la **Universidad Cooperativa de Colombia, Sede Cali**: una API **FastAPI** con **PostgreSQL**, autenticacion **JWT**, recuperacion de clave por correo y un portal web **React + TypeScript** con tema oscuro, tema claro, diseno responsive y arrastrar y soltar. Proyecto de la asignatura de **Ingenieria de Sistemas**.
 
-Empezo como ejercicio de escritorio con Excel; por pedido del profesor evoluciono a un sistema con login por roles, carrito de matricula, plan de estudios, requisitos previos, tareas con entregas, notas por momentos, reportes PDF y base de datos relacional. La app de escritorio original queda en `escritorio/` y el primer portal en JavaScript puro queda en `frontend/`, solo como referencia.
+Cubre el ciclo completo: catalogos academicos (facultades, programas, materias, profesores, estudiantes, periodos), plan de estudios por semestre con requisitos previos, matricula por carrito con validaciones de negocio (creditos, cupos, cruces de horario), notas por momentos calculadas desde las tareas, entregas con archivos y reportes PDF.
 
-## Estado del proyecto
+## Indice
 
-Rama `feature/pro`. Funcional en local con PostgreSQL (migraciones V1 a V12), los tres roles operativos, JWT, limite de intentos de login, recuperacion de clave por correo (estudiantes y profesores) y Docker Compose. Despliegue previsto en **Supabase** (PostgreSQL) + **Render** (API) + **Vercel** (React).
+1. [Que es](#que-es)
+2. [Arquitectura](#arquitectura)
+3. [Modelo de datos](#modelo-de-datos)
+4. [Estructura del repositorio](#estructura-del-repositorio)
+5. [Instalacion rapida](#instalacion-rapida)
+6. [Autenticacion](#autenticacion)
+7. [Roles y permisos](#roles-y-permisos)
+8. [Reglas de negocio](#reglas-de-negocio)
+9. [Flujo de matricula](#flujo-de-matricula)
+10. [Interfaz](#interfaz)
+11. [Pruebas y verificacion](#pruebas-y-verificacion)
+12. [Despliegue](#despliegue)
+13. [Limitaciones](#limitaciones)
+14. [Documentacion](#documentacion)
+15. [Equipo](#equipo)
 
-## Estructura real del repositorio
+## Que es
+
+Un estudiante se matricula desde un tablero por semestres: arrastra materias al carrito y confirma; la API valida en una sola transaccion que el periodo este abierto, que las materias pertenezcan a su plan, que cumpla los requisitos previos, que queden cupos, que no cruce horarios y que la carga quede entre 6 y 19 creditos, generando un radicado unico. El profesor publica tareas, recibe entregas (PDF, MP4 o WebM hasta 20 MB) y califica; las notas N1/N2/N3 se calculan por momentos desde esas calificaciones o se registran a mano. El administrador gestiona catalogos, planes de estudio y cuentas con claves temporales.
+
+Empezo como ejercicio de escritorio con Excel; evoluciono a API REST y portal React. La version actual es la unica mantenida: el portal HTML original y la app de escritorio fueron retirados del repositorio (queda su historia en git).
+
+## Arquitectura
+
+```mermaid
+flowchart LR
+    U["Usuario<br/>(navegador)"] --> R["Portal React 19 + TypeScript<br/>Vite · Vercel"]
+    R -->|"HTTPS · Authorization: Bearer"| A["API FastAPI<br/>Render"]
+    A -->|"psycopg2 · SQL parametrizado"| P[("PostgreSQL<br/>Supabase")]
+    A -->|"SMTP (opcional)"| M["Correo de recuperacion"]
+    A -->|"PDF en memoria"| R
+
+    subgraph API["backend/app"]
+        direction TB
+        RT["routers/<br/>endpoints por recurso"] --> SG["security/<br/>JWT · PBKDF2 · roles"]
+        RT --> CO["core/<br/>conexion y consultas"]
+        RT --> SV["services/<br/>correos · calculo de notas · archivos"]
+    end
+```
+
+- **API en capas**: `routers/` define los endpoints y valida permisos, `security/` firma y verifica JWT con hash PBKDF2, `core/` concentra la conexion y consultas a PostgreSQL, `services/` agrupa correos con plantilla HTML, calculo de notas por momentos y almacenamiento de archivos.
+- **Portal en capas**: `api/` (cliente tipado), `components/` (transversales), `views/estudiante|profesor|admin` (una vista por archivo).
+- Todo el SQL usa parametros `%s`; ninguna consulta concatena texto.
+
+## Modelo de datos
+
+14 tablas en PostgreSQL, creadas solo por migraciones idempotentes (`V1` a `V12`):
+
+```mermaid
+erDiagram
+    FACULTADES ||--o{ PROGRAMAS : "ofrece"
+    FACULTADES ||--o{ MATERIAS : "agrupa"
+    PROFESORES ||--o{ MATERIAS : "dicta"
+    PROGRAMAS ||--o{ ESTUDIANTES : "inscribe"
+    PROGRAMAS ||--o{ PLAN_ESTUDIOS : "define"
+    MATERIAS ||--o{ PLAN_ESTUDIOS : "aparece en"
+    MATERIAS ||--o{ REQUISITOS : "exige"
+    ESTUDIANTES ||--o{ MATRICULAS : "matricula"
+    MATERIAS ||--o{ MATRICULAS : "se cursa"
+    MATRICULAS ||--o| NOTAS : "se evalua"
+    MATERIAS ||--o{ TAREAS : "publica"
+    TAREAS ||--o{ ENTREGAS : "recibe"
+    ESTUDIANTES ||--o{ ENTREGAS : "entrega"
+    ESTUDIANTES ||--o{ MATRICULAS_LOTE : "radica"
+    USUARIOS ||--o{ ESTUDIANTES : "cuenta de"
+    USUARIOS ||--o{ PROFESORES : "cuenta de"
+
+    FACULTADES { string id_facultad PK }
+    PROGRAMAS { string id_programa PK }
+    MATERIAS { string id_materia PK }
+    PROFESORES { string id_profesor PK }
+    ESTUDIANTES { string id_estudiante PK }
+    PERIODOS { string periodo PK }
+    MATRICULAS { string id_matricula PK }
+    NOTAS { string id_nota PK }
+    TAREAS { string id_tarea PK }
+    ENTREGAS { string id_entrega PK }
+    USUARIOS { string usuario PK }
+```
+
+Reglas destacadas del esquema: `UNIQUE (cedula, id_materia, periodo)` impide repetir materia en un periodo; `CHECK` limitan notas a 0.0-5.0; `plan_estudios` fija el semestre de cada materia en cada programa; `matriculas_lote` guarda el radicado de cada confirmacion.
+
+## Estructura del repositorio
 
 ```
 MatriculaUniversitaria_v3/
-├── backend/                      # API FastAPI
+├── backend/                  # API FastAPI (ver backend/README.md)
 │   ├── app/
-│   │   ├── main.py               # FastAPI + CORS (5173/5174) + routers
-│   │   ├── core/                 # database.py (conexion) y db_postgres.py
-│   │   ├── security/             # seguridad.py (PBKDF2), jwt_api.py (JWT),
-│   │   │                         # seguridad_api.py (dependencias por rol)
-│   │   ├── services/             # correos.py (SMTP + plantilla HTML),
-│   │   │                         # calculo_notas.py, almacenamiento.py (subidas)
-│   │   ├── routers/              # auth, facultades, programas, plan, materias,
-│   │   │                         # profesores, estudiantes, matriculas, notas,
-│   │   │                         # periodos, tareas, pdf
-│   │   ├── pdf_reportes.py       # recibo de matricula y boletin de notas
-│   │   ├── crear_admin.py        # cuenta admin con clave temporal
-│   │   ├── *.py (raiz)           # fachadas de una linea que reexportan los
-│   │   │                         # paquetes core/security/services (compatibilidad)
-│   │   └── routers/              # ver arriba
-│   ├── migrations/               # V1..V12, en orden, idempotentes
-│   ├── .env.example              # plantilla: DB_*, SMTP_*, JWT_SECRET
-│   └── requirements.txt          # fastapi, uvicorn, psycopg2-binary, reportlab,
-│                                 # python-dotenv, python-multipart, PyJWT
-├── frontend-react/               # portal web (React 19 + TypeScript + Vite)
+│   │   ├── core/             # conexion a PostgreSQL y consultas reutilizadas
+│   │   ├── security/         # hash PBKDF2, JWT y dependencias por rol
+│   │   ├── services/         # correos HTML, calculo de notas, archivos
+│   │   ├── routers/          # auth, catalogos, matriculas, notas, tareas, pdf
+│   │   ├── main.py           # CORS configurable y montaje de routers
+│   │   └── crear_admin.py    # cuenta admin con clave temporal
+│   ├── migrations/           # V1..V12, en orden, idempotentes
+│   ├── scripts/              # planes y requisitos de demo
+│   ├── .env.example          # DB_*, SMTP_*, CORS_ORIGINS, JWT_SECRET
+│   └── requirements.txt
+├── frontend-react/           # Portal web (ver frontend-react/README.md)
 │   └── src/
-│       ├── api/                  # client.ts (Bearer + X-Clave) y types.ts
-│       ├── components/           # Login, RecoverPassword (3 pasos), Footer
-│       ├── views/                # Resumen, Matricular, Registro, MisNotas,
-│       │                         # MisTareas, ProfesorVistas, AdminVistas
-│       └── styles/global.css     # tema oscuro con acento teal
-├── frontend/                     # portal estatico original (referencia)
-├── docker-compose.yml            # PostgreSQL + API + React (un solo comando)
-├── docs/                         # api.md, frontend.md, instalacion.md,
-│                                 # reglas_negocio.md, pruebas.md, limitaciones.md
-├── escritorio/                   # app Tkinter original (solo referencia)
-└── README.md
+│       ├── api/              # cliente tipado (JWT Bearer) e interfaces
+│       ├── components/       # Login, CambioClave, RecoverPassword, BloqueHorario
+│       ├── views/
+│       │   ├── estudiante/   # Matricular, Registro, MisNotas, MisTareas
+│       │   ├── profesor/     # IngresarNotas, TareasProfesor, ReportesProfesor
+│       │   └── admin/        # CatalogoAdmin, PlanPrograma, CuentasAdmin
+│       └── styles/global.css # design system: tema oscuro y claro
+├── docs/                     # documentacion (ver docs/README.md)
+│   └── images/               # capturas del portal
+├── docker-compose.yml        # PostgreSQL + API + React con un comando
+└── .github/workflows/ci.yml  # CI: compila backend y tipos del frontend
 ```
 
 ## Instalacion rapida
-
-Guia completa paso a paso en [`docs/instalacion.md`](docs/instalacion.md). Resumen:
 
 ### Opcion A: Docker (recomendada)
 
@@ -64,59 +135,121 @@ Guia completa paso a paso en [`docs/instalacion.md`](docs/instalacion.md). Resum
 docker compose up --build
 ```
 
-Levanta PostgreSQL, la API en `http://localhost:8000` y el portal React en `http://localhost:5174`. Las migraciones se aplican al iniciar la API.
+Levanta PostgreSQL, la API en `http://localhost:8000` y el portal en `http://localhost:5174`.
 
 ### Opcion B: Local
 
 1. PostgreSQL con una base vacia (por ejemplo `Matricula`).
 2. Migraciones `backend/migrations/V1..V12` en orden (pgAdmin o psql).
-3. Copiar `backend/.env.example` a `backend/.env` y completar `DB_*` (y `SMTP_*` si se quiere correo real).
-4. `pip install -r backend/requirements.txt` dentro de un `.venv`.
-5. `cd backend && uvicorn app.main:app --reload` (API en `http://localhost:8000`).
-6. `cd frontend-react && npm install && npm run dev` (portal en `http://localhost:5174`).
-7. `cd backend/app && python crear_admin.py` para la cuenta admin inicial.
+3. Copiar `backend/.env.example` a `backend/.env` y completar `DB_*`.
+4. `pip install -r backend/requirements.txt` y `uvicorn app.main:app --reload`.
+5. `cd frontend-react && npm install && npm run dev` (portal en el 5174).
+6. `cd backend/app && python crear_admin.py` para la cuenta admin inicial.
+
+Guia detallada en [`docs/instalacion.md`](docs/instalacion.md).
 
 ## Autenticacion
 
-- **JWT Bearer** como mecanismo principal: `POST /auth/login` devuelve un token que se envia en `Authorization: Bearer <token>`.
-- Se mantiene el legado `X-Usuario` / `X-Clave` como respaldo para compatibilidad.
-- 5 intentos fallidos bloquean el login 10 minutos (HTTP 429).
-- Recuperacion de clave por correo en 3 pasos: pedir codigo, verificar codigo, cambiar clave. Busca por cedula o correo institucional de estudiante **o profesor**. Sin SMTP configurado, el codigo se muestra en consola (modo desarrollo).
+```mermaid
+sequenceDiagram
+    participant U as Usuario
+    participant R as Portal React
+    participant A as API FastAPI
 
-## Roles
+    U->>R: usuario y clave
+    R->>A: POST /auth/login
+    A->>A: PBKDF2 + bloqueo tras 5 fallos (10 min)
+    A-->>R: JWT + rol + debe_cambiar_clave
+    R->>A: Authorization: Bearer en cada peticion
+    A-->>R: datos segun el rol
+```
 
-| Rol | Que ve en el portal |
-|---|---|
-| **Administrador** | Resumen, 6 catalogos con busqueda y CRUD (facultades, programas, materias, profesores, estudiantes, periodos) y Cuentas (crear estudiantes/profesores, resetear claves). |
-| **Estudiante** | Resumen (promedio, materias del periodo, acciones rapidas), Matricular (tablero por semestre con arrastrar y soltar, carrito con regla de creditos 6-19, bloque "Mi matricula del periodo" editable solo si el periodo no ha comenzado), Registro academico por periodo, Mis notas (filtro por materia y periodo), Mis tareas y Mis documentos (PDF). |
-| **Profesor** | Ingresar notas (con sugerencias calculadas desde las tareas), Tareas (creacion, entregas y calificaciones) y Reportes PDF. |
+- **JWT Bearer** como mecanismo principal; `X-Usuario`/`X-Clave` se conserva como respaldo de compatibilidad. La sesion vive solo en memoria (nada en `localStorage` ni cookies).
+- Claves temporales de un solo uso: al primer ingreso el portal exige cambiar la clave.
+- Recuperacion en 3 pasos por correo (`/auth/recuperar-clave`), para estudiantes y profesores; sin SMTP configurado el codigo se imprime en consola (modo desarrollo).
 
-Detalles por pantalla en [`docs/frontend.md`](docs/frontend.md).
+## Roles y permisos
 
-## Despliegue (planeado)
-
-| Capa | Servicio | Notas |
+| Rol | Vistas | Puede |
 |---|---|---|
-| Base de datos | Supabase | PostgreSQL gestionado; correr V1..V12 en el editor SQL. |
-| API | Render | Web service desde `backend/`; variables `DB_*`, `CORS_ORIGINS`, `JWT_SECRET`, `SMTP_*`. |
-| Portal | Vercel | Proyecto Vite desde `frontend-react/`; variable `VITE_API_URL`. |
+| **Administrador** | Resumen con grafico de matriculas, 6 catalogos con CRUD, Plan de estudios por programa, Cuentas | Crear/editar/eliminar registros, gestionar planes y crear cuentas con claves temporales |
+| **Estudiante** | Resumen, Matricular (tablero y lista), Registro academico, Mis notas, Mis tareas, Mis documentos | Armar su carrito, confirmar matricula, editar su matricula antes de que inicie el periodo, subir entregas, descargar PDFs |
+| **Profesor** | Ingresar notas (con sugerencias calculadas), Tareas (crear, ver entregas, calificar), Reportes | Calificar solo en sus materias, publicar tareas con archivo de apoyo, calificar sin archivo en quiz/examen |
+
+## Reglas de negocio
+
+Validadas por la API en cada operacion (detalle archivo por archivo en [`docs/reglas_negocio.md`](docs/reglas_negocio.md)):
+
+- **Ventana de matricula**: solo con el periodo abierto; antes de iniciar se puede editar, en curso queda en solo lectura.
+- **Creditos**: el total del carrito debe quedar entre **6 y 19**.
+- **Plan de estudios**: solo materias del programa del estudiante, en su semestre.
+- **Requisitos previos**: toda materia exige sus prerequisitos con definitiva >= 3.0; el tablero muestra candados.
+- **Cupos**: no se superan los cupos de la materia en el periodo; el portal muestra "Quedan N".
+- **Cruce de horario**: dos materias no pueden solaparse el mismo dia; el carrito avisa antes de confirmar.
+- **Notas**: entre 0.0 y 5.0, definitiva ponderada y **Aprobado** desde 3.0; las calculadas por momentos conviven con las manuales.
+
+## Flujo de matricula
+
+```mermaid
+sequenceDiagram
+    participant E as Estudiante (React)
+    participant A as API FastAPI
+    participant B as PostgreSQL
+
+    E->>A: POST /matriculas/lote { cedula, periodo, materias }
+    A->>B: periodo abierto? ya matriculado?
+    A->>B: materias del plan? requisitos cumplidos?
+    A->>B: cupos disponibles? cruces de horario? creditos 6-19?
+    alt Todo valido
+        A->>B: INSERT matriculas + radicado (una transaccion)
+        A-->>E: 201 con radicado, materias y creditos
+    else Algo falla
+        A-->>E: 409/422 con el motivo exacto (sin guardar nada)
+    end
+```
+
+## Interfaz
+
+Tema oscuro por defecto con acento teal, tema claro con un clic, responsive para tablet y celular (el menu se convierte en barra superior deslizable).
+
+| | |
+|---|---|
+| ![Login](docs/images/login.jpg) | ![Resumen del estudiante](docs/images/resumen-estudiante.jpg) |
+| *Login con tema oscuro y boton de ojo* | *Resumen: promedio, materias y tareas* |
+| ![Matricular](docs/images/matricular.jpg) | ![Plan de estudios](docs/images/plan-estudios.jpg) |
+| *Tablero por semestres con carrito* | *Plan del admin por semestre y tipo* |
+
+## Pruebas y verificacion
+
+- **CI en cada push**: compilacion de todo el backend (`compileall`) y chequeo de tipos del frontend (`tsc --noEmit`) en GitHub Actions.
+- Suites de pruebas manuales documentadas en `docs/pruebas_*.md` y verificacion en vivo del portal con los tres roles (`docs/pruebas.md`).
+- Credenciales demo: admin/rtiossanti8 · estudiante 1001/DemoEst2026 · profesor PR01/DemoProf2026.
+
+## Despliegue
+
+| Capa | Servicio | Configuracion |
+|---|---|---|
+| Base de datos | Supabase | V1..V12 en el editor SQL; cadena de conexion en `DB_*` |
+| API | Render | Web service desde `backend/`; `DB_*`, `CORS_ORIGINS`, `JWT_SECRET`, `SMTP_*` |
+| Portal | Vercel | Proyecto Vite desde `frontend-react/`; `VITE_API_URL` |
 
 ## Limitaciones
 
-Proyecto academico. Ya resueltas de la version original: JWT con limite de intentos de login, recuperacion de clave por correo, edicion y borrado de notas, cupos restantes visibles en el carrito, CORS configurable, PDFs en memoria, paginacion de catalogos y CI en GitHub Actions. Pendiente por diseno o despliegue: HTTPS (llega con Render/Vercel), archivos de tareas en disco local y sesion solo en memoria. Detalle punto por punto en [`docs/limitaciones.md`](docs/limitaciones.md).
+Ya resueltas de la version original: JWT con limite de intentos, recuperacion por correo, edicion y borrado de notas, cupos restantes visibles, CORS configurable, PDFs en memoria, paginacion de catalogos y CI. Pendiente por diseno o despliegue: HTTPS (llega con Render/Vercel), archivos de tareas en disco local y sesion solo en memoria. Detalle punto por punto en [`docs/limitaciones.md`](docs/limitaciones.md).
 
 ## Documentacion
 
-| Documento | Contenido |
+Indice completo en [`docs/README.md`](docs/README.md): instalacion paso a paso, contrato de la API, guia del portal, reglas de negocio con archivo y funcion, suites de pruebas y limitaciones.
+
+| Carpeta | Documento propio |
 |---|---|
-| [`docs/instalacion.md`](docs/instalacion.md) | Instalacion en Windows, paso a paso, con migraciones y scripts. |
-| [`docs/api.md`](docs/api.md) | Contrato completo de la API: metodo, ruta, rol, respuesta y errores. |
-| [`docs/frontend.md`](docs/frontend.md) | Que ve cada rol en cada pantalla del portal. |
-| [`docs/reglas_negocio.md`](docs/reglas_negocio.md) | Cada regla con el archivo y la funcion que la valida. |
-| [`docs/pruebas.md`](docs/pruebas.md) | Indice de las suites de pruebas y su resultado documentado. |
-| [`docs/limitaciones.md`](docs/limitaciones.md) | Lo que el sistema no hace, segun codigo y documentacion. |
+| `backend/` | [`backend/README.md`](backend/README.md) — arquitectura, endpoints, migraciones y variables |
+| `frontend-react/` | [`frontend-react/README.md`](frontend-react/README.md) — estructura por rol, scripts y design system |
+| `docs/` | [`docs/README.md`](docs/README.md) — indice de toda la documentacion |
 
 ## Equipo
 
-- Santiago Patino Rios
-- Jairo Enrique Arboleda Trujillo
+- **Santiago Patino Rios**
+- **Jairo Enrique Arboleda Trujillo**
+
+Ingenieria de Sistemas · Universidad Cooperativa de Colombia, Sede Cali
