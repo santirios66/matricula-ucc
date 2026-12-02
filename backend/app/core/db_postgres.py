@@ -67,12 +67,17 @@ def obtener_usuario(usuario):
 
 
 def actualizar_clave(usuario, sal, password_hash, debe_cambiar=False):
-    """Guarda una clave nueva (hash + sal) para el usuario."""
+    """Guarda una clave nueva (hash + sal) para el usuario.
+
+    Tambien limpia el bloqueo de login (V13): cambiar o restablecer la
+    clave desbloquea la cuenta al instante.
+    """
     conn = obtener_conexion()
     try:
         with conn.cursor() as cur:
             cur.execute(
-                "UPDATE usuarios SET sal = %s, password_hash = %s, debe_cambiar_clave = %s WHERE usuario = %s",
+                "UPDATE usuarios SET sal = %s, password_hash = %s, debe_cambiar_clave = %s, "
+                "intentos_fallidos = 0, bloqueado_hasta = NULL WHERE usuario = %s",
                 (sal, password_hash, debe_cambiar, usuario),
             )
         conn.commit()

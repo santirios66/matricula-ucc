@@ -32,7 +32,7 @@ erDiagram
 | `materias` | `id_materia` PK, `nombre_curso`, `creditos`, `cupos`, `id_facultad` FK, `id_profesor` FK, `horario` (texto), `dia`, `hora_inicio`, `hora_fin` | `dia/hora_*` desde V10; el texto `horario` se conserva como legado opcional. |
 | `estudiantes` | `id_estudiante` PK (cedula), `nombre`, `apellidos`, `correo`, `telefono`, `semestre`, `id_programa` FK, auditoria | |
 | `periodos` | `periodo` PK, `fecha_inicio`, `fecha_fin`, auditoria | Ventana que habilita matricular/editar. |
-| `usuarios` | `id_usuario` PK serial, `usuario` unico, `sal`, `password_hash`, `rol`, `id_persona`, `debe_cambiar_clave`, `reset_token`, `reset_expira` | Claves PBKDF2-SHA256 (200.000 iteraciones); `reset_token` guarda el SHA-256 del codigo de recuperacion (V11). |
+| `usuarios` | `id_usuario` PK serial, `usuario` unico, `sal`, `password_hash`, `rol`, `id_persona`, `debe_cambiar_clave`, `reset_token`, `reset_expira`, `intentos_fallidos`, `bloqueado_hasta` | Claves PBKDF2-SHA256 (200.000 iteraciones); `reset_token` guarda el SHA-256 del codigo de recuperacion (V11); el bloqueo de login vive aqui desde V13. |
 
 ## Plan de estudios y requisitos
 
@@ -79,3 +79,4 @@ erDiagram
 | 10 | `V10__horario_materias.sql` | `materias.dia`, `hora_inicio`, `hora_fin` |
 | 11 | `V11__recuperacion_clave.sql` | `usuarios.reset_token` y `reset_expira` |
 | 12 | `V12__auditoria.sql` | Columnas de auditoria en catalogos y `profesores.correo` |
+| 13 | `V13__intentos_login.sql` | `usuarios.intentos_fallidos` y `bloqueado_hasta` (bloqueo persistente) |

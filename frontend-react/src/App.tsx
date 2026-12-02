@@ -6,6 +6,7 @@ import RecoverPassword from './components/RecoverPassword';
 import CambioClave from './components/CambioClave';
 import Resumen from './views/Resumen';
 import Matricular from './views/estudiante/Matricular';
+import Horario from './views/estudiante/Horario';
 import Registro from './views/estudiante/Registro';
 import MisNotas from './views/estudiante/MisNotas';
 import MisTareas from './views/estudiante/MisTareas';
@@ -32,6 +33,7 @@ const MENUS: Record<Rol, { key: string; label: string; icon: string }[]> = {
   Estudiante: [
     { key: 'resumen', label: 'Resumen', icon: '◈' },
     { key: 'matricular', label: 'Matricular', icon: '✓' },
+    { key: 'horario', label: 'Mi horario', icon: '▦' },
     { key: 'registro', label: 'Registro académico', icon: '◫' },
     { key: 'misnotas', label: 'Mis notas', icon: '✎' },
     { key: 'mistareas', label: 'Mis tareas', icon: '❑' },
@@ -214,6 +216,7 @@ export default function App() {
         <main className="app-content">
           {seccion === 'resumen' && <Resumen rol={sesion.rol} cedula={sesion.id_persona} onNavegar={setSeccion} />}
           {seccion === 'matricular' && sesion.rol === 'Estudiante' && <Matricular cedula={sesion.id_persona!} />}
+          {seccion === 'horario' && sesion.rol === 'Estudiante' && <Horario cedula={sesion.id_persona!} />}
           {seccion === 'registro' && sesion.rol === 'Estudiante' && <Registro cedula={sesion.id_persona!} />}
           {seccion === 'misnotas' && sesion.rol === 'Estudiante' && <MisNotas cedula={sesion.id_persona!} />}
           {seccion === 'mistareas' && sesion.rol === 'Estudiante' && <MisTareas cedula={sesion.id_persona!} />}

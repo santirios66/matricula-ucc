@@ -72,6 +72,7 @@ La organizacion en paquetes (`core/`, `security/`, `services/`) separa responsab
 | 10 | `V10__horario_materias.sql` | `materias.dia`, `hora_inicio`, `hora_fin` |
 | 11 | `V11__recuperacion_clave.sql` | Columnas de token de recuperacion en `usuarios` |
 | 12 | `V12__auditoria.sql` | Auditoria de catalogos y `profesores.correo` |
+| 13 | `V13__intentos_login.sql` | Bloqueo de login persistente en `usuarios` |
 
 ## Variables de entorno
 

@@ -11,9 +11,10 @@ from datetime import datetime, timedelta
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field
 
-# Rate limit de login: {usuario: {"contador": n, "hasta": datetime}}
-# En memoria; suficiente para un proceso de API.
-_limiter: dict = {}
+# Rate limit de login (V13): los intentos fallidos y el bloqueo viven en la
+# tabla usuarios, asi sobreviven reinicios de la API.
+INTENTOS_MAXIMO = 5
+BLOQUEO_MINUTOS = 10
 
 try:
     from app.seguridad import crear_hash, generar_clave_temporal, verificar_clave
@@ -64,36 +65,60 @@ def login(datos: LoginRequest):
     usuario = datos.usuario.strip()
     clave = datos.clave.strip()
 
-    # Rate limit: 5 intentos fallidos por usuario en 10 minutos -> 429
-    _clave_actual = (usuario, "intentos")
-    _intentos = _limiter.get(_clave_actual, {"contador": 0, "hasta": None})
-    if _intentos["hasta"] and datetime.now() < _intentos["hasta"]:
-        restantes = (_intentos["hasta"] - datetime.now()).seconds // 60 + 1
-        raise HTTPException(
-            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-            detail=f"Demasiados intentos fallidos. Espera {restantes} minuto(s) o restablece tu clave.",
-        )
+    conn = obtener_conexion()
+    try:
+        with conn.cursor() as cur:
+            cur.execute(
+                "SELECT usuario, sal, password_hash, rol, id_persona, debe_cambiar_clave, "
+                "intentos_fallidos, bloqueado_hasta FROM usuarios WHERE usuario = %s",
+                (usuario,),
+            )
+            fila = cur.fetchone()
 
-    fila = obtener_usuario(usuario)
-    if fila is None or not verificar_clave(clave, fila[1], fila[2]):
-        _intentos["contador"] = _intentos.get("contador", 0) + 1
-        if _intentos["contador"] >= 5:
-            _intentos["hasta"] = datetime.now() + timedelta(minutes=10)
-            _intentos["contador"] = 0
-        _limiter[_clave_actual] = _intentos
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Usuario o contraseña incorrectos",
-        )
-    # Credenciales validas: limpiar el contador de intentos
-    _limiter.pop(_clave_actual, None)
-    return {
-        "usuario": fila[0],
-        "rol": fila[3],
-        "id_persona": fila[4],
-        "debe_cambiar_clave": bool(fila[5]),
-        "token": generar_token(fila[0], fila[3], fila[4], clave),
-    }
+            # Bloqueo persistente (V13): vive en la base, no en memoria
+            if fila is not None and fila[7] is not None and datetime.now() < fila[7]:
+                restantes = (fila[7] - datetime.now()).seconds // 60 + 1
+                raise HTTPException(
+                    status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                    detail=f"Demasiados intentos fallidos. Espera {restantes} minuto(s) o restablece tu clave.",
+                )
+
+            if fila is None or not verificar_clave(clave, fila[1], fila[2]):
+                if fila is not None:
+                    intentos = (fila[6] or 0) + 1
+                    if intentos >= INTENTOS_MAXIMO:
+                        cur.execute(
+                            "UPDATE usuarios SET intentos_fallidos = 0, bloqueado_hasta = %s WHERE usuario = %s",
+                            (datetime.now() + timedelta(minutes=BLOQUEO_MINUTOS), usuario),
+                        )
+                    else:
+                        cur.execute(
+                            "UPDATE usuarios SET intentos_fallidos = %s WHERE usuario = %s",
+                            (intentos, usuario),
+                        )
+                    conn.commit()
+                raise HTTPException(
+                    status_code=status.HTTP_401_UNAUTHORIZED,
+                    detail="Usuario o contraseña incorrectos",
+                )
+
+            # Credenciales validas: limpiar el contador de intentos
+            if fila[6] or fila[7] is not None:
+                cur.execute(
+                    "UPDATE usuarios SET intentos_fallidos = 0, bloqueado_hasta = NULL WHERE usuario = %s",
+                    (usuario,),
+                )
+                conn.commit()
+
+        return {
+            "usuario": fila[0],
+            "rol": fila[3],
+            "id_persona": fila[4],
+            "debe_cambiar_clave": bool(fila[5]),
+            "token": generar_token(fila[0], fila[3], fila[4], clave),
+        }
+    finally:
+        conn.close()
 
 
 @router.post("/cambiar-clave", status_code=status.HTTP_200_OK)

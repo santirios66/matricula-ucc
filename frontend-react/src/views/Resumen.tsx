@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { getAuth, get } from '../api/client';
-import type { Rol, Nota, Tarea, Estudiante, Materia, Periodo, Matricula } from '../api/types';
+import type { Rol, Nota, Tarea, Estudiante, Materia, Periodo, Matricula, EntregasRespuesta } from '../api/types';
 
 interface ResumenProps {
   rol: Rol;
@@ -88,12 +88,30 @@ export default function Resumen({ rol, cedula, onNavegar }: ResumenProps) {
             get<Materia[]>('/materias/'),
           ]);
           const mias = materias.filter((m) => m.id_profesor === cedula);
-          const entregas = tareas.reduce((s, t) => s + (t.entregas_recibidas ?? 0), 0);
-          const pendientes = tareas.reduce((s, t) => s + (t.matriculados ?? 0), 0);
+          const recibidas = tareas.reduce((s, t) => s + (t.entregas_recibidas ?? 0), 0);
+          const matriculados = tareas.reduce((s, t) => s + (t.matriculados ?? 0), 0);
+          // Detalle de entregas por tarea: cuales faltan por calificar
+          const detalles = await Promise.allSettled(
+            tareas.map((t) => getAuth<EntregasRespuesta>(`/tareas/${encodeURIComponent(t.id_tarea)}/entregas`)),
+          );
+          let sinCalificar = 0;
+          let tareasPorRevisar = 0;
+          detalles.forEach((d) => {
+            if (d.status !== 'fulfilled') return;
+            const sinNota = d.value.entregas.filter((e) => e.calificacion == null).length;
+            sinCalificar += sinNota;
+            if (sinNota > 0) tareasPorRevisar++;
+          });
+          // Proxima fecha limite vigente
+          const hoy = new Date();
+          const proxima = tareas
+            .filter((t) => t.fecha_limite && new Date(t.fecha_limite) >= hoy)
+            .sort((a, b) => new Date(a.fecha_limite).getTime() - new Date(b.fecha_limite).getTime())[0] || null;
+          setTareaProxima(proxima);
           setStats({
-            tareas: tareas.length, pendientes: entregas,
-            entregadas: pendientes, notas: 0, promedio: null,
-            materias: mias.length, estudiantes: 0, periodos: 0,
+            tareas: tareas.length, pendientes: tareasPorRevisar,
+            entregadas: recibidas, notas: sinCalificar, promedio: null,
+            materias: mias.length, estudiantes: matriculados, periodos: 0,
           });
         } else {
           const [materias, estudiantes, periodos, profesores, matriculas] = await Promise.all([
@@ -220,14 +238,26 @@ export default function Resumen({ rol, cedula, onNavegar }: ResumenProps) {
         {rol === 'Profesor' && (
           <>
             <div className="stat-card">
-              <span className="stat-label">Tareas creadas</span>
-              <span className="stat-value">{stats.tareas}</span>
-              <span className="section-sub">En tus {stats.materias} materias</span>
+              <span className="stat-label">Tareas por revisar</span>
+              <span className="stat-value" style={{ color: 'var(--warning)' }}>{stats.pendientes}</span>
+              <span className="section-sub">Con entregas sin calificar</span>
             </div>
             <div className="stat-card">
               <span className="stat-label">Entregas recibidas</span>
-              <span className="stat-value">{stats.pendientes}</span>
-              <span className="section-sub">De {stats.entregadas} matriculados</span>
+              <span className="stat-value">{stats.entregadas}</span>
+              <span className="section-sub">De {stats.estudiantes} matriculados</span>
+            </div>
+            <div className="stat-card">
+              <span className="stat-label">Pendientes de calificar</span>
+              <span className="stat-value" style={{ color: 'var(--warning)' }}>{stats.notas}</span>
+              <span className="section-sub">Entregas sin nota</span>
+            </div>
+            <div className="stat-card">
+              <span className="stat-label">Próxima fecha límite</span>
+              <span className="stat-value" style={{ fontSize: 20 }}>
+                {tareaProxima ? formatoFecha(tareaProxima.fecha_limite) : '—'}
+              </span>
+              <span className="section-sub">{tareaProxima ? tareaProxima.titulo : 'Sin tareas por vencer'}</span>
             </div>
           </>
         )}

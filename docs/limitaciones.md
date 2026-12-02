@@ -7,7 +7,7 @@ Estado en la rama `feature/pro`: las limitaciones originales del portal HTML se 
 ## Seguridad
 
 - **Tokens y login:** ~~sin JWT~~ **Resuelto.** Login con JWT Bearer (`Authorization: Bearer`), con `X-Usuario`/`X-Clave` como respaldo de compatibilidad. El secreto se configura con `JWT_SECRET` en `backend/.env` (documentado en `.env.example`). **HTTPS: pendiente del despliegue** (Render y Vercel lo sirven por defecto).
-- **Limite de intentos:** ~~sin bloqueo por fuerza bruta~~ **Resuelto.** 5 intentos fallidos bloquean el login 10 minutos (HTTP 429), en memoria del proceso.
+- **Limite de intentos:** ~~sin bloqueo por fuerza bruta~~ **Resuelto.** 5 intentos fallidos bloquean el login 10 minutos (HTTP 429). Desde V13 el contador y el bloqueo viven en la tabla `usuarios` y sobreviven reinicios de la API; cambiar o restablecer la clave desbloquea al instante.
 - **Credenciales locales:** `backend/.env` guarda la clave de PostgreSQL en texto plano (gitignored). ~~Faltaba `.env.example`~~ **Resuelto:** existe y documenta `DB_*`, `SMTP_*`, `CORS_ORIGINS` y `JWT_SECRET`.
 - **Recuperacion de clave:** ~~solo por admin~~ **Resuelto.** Recuperacion en 3 pasos por correo (`/auth/recuperar-clave`) para estudiantes y profesores, con codigo de un solo uso (V11); sin SMTP configurado, el codigo sale en consola (modo desarrollo).
 - **CORS:** ~~fijo en localhost:5173~~ **Resuelto.** Los origenes se configuran con `CORS_ORIGINS` en `backend/.env`; por defecto van los portales locales 5173 y 5174, y en despliegue se agregan los dominios sin tocar codigo.

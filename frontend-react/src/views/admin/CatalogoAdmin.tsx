@@ -264,6 +264,32 @@ export function CatalogoAdmin({ modulo, onAbrirPlan }: CatalogoAdminProps) {
     }
   };
 
+  // Exporta la seleccion VISIBLE (respeta busqueda y filtro) a CSV con BOM:
+  // se abre directo en Excel con los acentos intactos
+  const exportarCSV = () => {
+    const columnas = cfg.fields.map((f) => f.label);
+    if (modulo === 'materias') columnas.push('Horario');
+    const filasCSV = [
+      columnas,
+      ...filtradas.map((r) => {
+        const fila = cfg.fields.map((f) => String(r[f.key] ?? ''));
+        if (modulo === 'materias') fila.push(textoHorario(r));
+        return fila;
+      }),
+    ];
+    const csv = '\uFEFF' + filasCSV
+      .map((fila) => fila.map((c) => `"${c.replace(/"/g, '""')}"`).join(';'))
+      .join('\r\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `catalogo-${modulo}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    setAviso(`Catálogo exportado: ${filtradas.length} registros (respetando la búsqueda y el filtro).`);
+  };
+
   const conFacultad = modulo === 'programas' || modulo === 'materias';
   const q = busqueda.toLocaleLowerCase('es');
   const filtradas = filas.filter((r) => {
@@ -319,19 +345,24 @@ export function CatalogoAdmin({ modulo, onAbrirPlan }: CatalogoAdminProps) {
           <h2 className="section-title">Directorio de {cfg.title.toLowerCase()}</h2>
           <p className="section-sub">{filtradas.length} de {filas.length} registros</p>
         </div>
-        <button
-          className="btn-primary"
-          onClick={() => {
-            if (abiertoForm) {
-              setAbiertoForm(false);
-              setEditando(null);
-            } else {
-              abrirNuevo();
-            }
-          }}
-        >
-          {abiertoForm && editando ? 'Cancelar edición' : abiertoForm ? 'Cancelar' : `+ Registrar ${cfg.singular}`}
-        </button>
+        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+          <button className="btn-ghost" onClick={exportarCSV} title="Exporta la selección visible">
+            ⇩ Exportar CSV
+          </button>
+          <button
+            className="btn-primary"
+            onClick={() => {
+              if (abiertoForm) {
+                setAbiertoForm(false);
+                setEditando(null);
+              } else {
+                abrirNuevo();
+              }
+            }}
+          >
+            {abiertoForm && editando ? 'Cancelar edición' : abiertoForm ? 'Cancelar' : `+ Registrar ${cfg.singular}`}
+          </button>
+        </div>
       </div>
 
       {abiertoForm && (

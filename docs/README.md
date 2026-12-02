@@ -12,6 +12,7 @@ Todo lo documentado del sistema, organizado por tema. La guia del backend esta e
 | [`pruebas.md`](pruebas.md) | Indice de las suites de pruebas y su resultado documentado. |
 | [`limitaciones.md`](limitaciones.md) | Lo que el sistema no hace: lo resuelto marcado y lo que sigue por diseno. |
 | [`presentacion.md`](presentacion.md) | Guia de demostracion de 5 minutos para presentar el sistema. |
+| [`integracion-ia.md`](integracion-ia.md) | Como funcionaria un chatbot con IA, opciones gratis y pasos para integrarlo despues. |
 | `images/` | Capturas del portal usadas en los README. |
 
 ## Suites de pruebas historicas
