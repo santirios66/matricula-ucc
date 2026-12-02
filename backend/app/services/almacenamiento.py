@@ -3,13 +3,15 @@
 # FUNCION: Guardar y descargar archivos de tareas y entregas (backend/archivos/).
 # ==========================================
 
+import os
 import uuid
 from pathlib import Path
 
 from fastapi import HTTPException, UploadFile, status
 
-# backend/archivos/ (este archivo vive en backend/app/services/)
-CARPETA_ARCHIVOS = Path(__file__).resolve().parents[2] / "archivos"
+# backend/archivos/ por defecto (este archivo vive en backend/app/services/);
+# se puede mover con ARCHIVOS_DIR en backend/.env (ruta absoluta recomendada)
+CARPETA_ARCHIVOS = Path(os.getenv("ARCHIVOS_DIR") or Path(__file__).resolve().parents[2] / "archivos")
 
 TIPOS_PERMITIDOS = {
     "application/pdf": ".pdf",

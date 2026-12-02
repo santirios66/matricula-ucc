@@ -1,10 +1,17 @@
 import { useEffect, useState, useCallback } from 'react';
 import { getAuth } from '../../api/client';
-import type { Tarea } from '../../api/types';
+import type { Tarea, Matricula } from '../../api/types';
 
 interface MisTareasProps {
   cedula: string;
 }
+
+type TareaConPeriodo = Tarea & { periodo: string };
+
+const clavePeriodo = (p: string) => {
+  const m = String(p || '').match(/(\d{4})\D*(\d+)/);
+  return m ? Number(m[1]) * 100 + Number(m[2]) : 0;
+};
 
 const formatoFecha = (iso: string | null | undefined): string => {
   if (!iso) return '—';
@@ -14,8 +21,9 @@ const formatoFecha = (iso: string | null | undefined): string => {
 };
 
 export default function MisTareas(_props: MisTareasProps) {
-  const [tareas, setTareas] = useState<Tarea[]>([]);
+  const [tareas, setTareas] = useState<TareaConPeriodo[]>([]);
   const [filtroMateria, setFiltroMateria] = useState('');
+  const [filtroPeriodo, setFiltroPeriodo] = useState('');
   const [error, setError] = useState('');
   const [cargando, setCargando] = useState(true);
 
@@ -23,8 +31,18 @@ export default function MisTareas(_props: MisTareasProps) {
     setCargando(true);
     setError('');
     try {
-      const t = await getAuth<Tarea[]>('/tareas/');
-      setTareas(t);
+      const [t, mats] = await Promise.all([
+        getAuth<Tarea[]>('/tareas/'),
+        getAuth<Matricula[]>('/matriculas/'),
+      ]);
+      // Periodo de cada materia segun la matricula mas reciente del estudiante:
+      // las tareas ahora incluyen periodos pasados, no solo el vigente
+      const periodoMateria: Record<string, string> = {};
+      mats
+        .filter((m) => m.estado === 'Activa')
+        .sort((a, b) => clavePeriodo(b.periodo) - clavePeriodo(a.periodo))
+        .forEach((m) => { if (!periodoMateria[m.id_materia]) periodoMateria[m.id_materia] = m.periodo; });
+      setTareas(t.map((x) => ({ ...x, periodo: periodoMateria[x.id_materia] || '' })));
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No se pudieron cargar las tareas.');
     } finally {
@@ -35,7 +53,11 @@ export default function MisTareas(_props: MisTareasProps) {
   useEffect(() => { cargar(); }, [cargar]);
 
   const materiasUnicas = [...new Set(tareas.map((t) => t.id_materia))].sort();
-  const filtradas = filtroMateria ? tareas.filter((t) => t.id_materia === filtroMateria) : tareas;
+  const periodosUnicos = [...new Set(tareas.map((t) => t.periodo).filter(Boolean))]
+    .sort((a, b) => clavePeriodo(b) - clavePeriodo(a));
+  const filtradas = tareas.filter((t) =>
+    (!filtroMateria || t.id_materia === filtroMateria) &&
+    (!filtroPeriodo || t.periodo === filtroPeriodo));
 
   const conteo = { entregadas: 0, pendientes: 0, noEntrego: 0 };
   filtradas.forEach((t) => {
@@ -45,7 +67,7 @@ export default function MisTareas(_props: MisTareasProps) {
   });
 
   // Agrupar por materia
-  const grupos = new Map<string, Tarea[]>();
+  const grupos = new Map<string, TareaConPeriodo[]>();
   filtradas.forEach((t) => {
     if (!grupos.has(t.id_materia)) grupos.set(t.id_materia, []);
     grupos.get(t.id_materia)!.push(t);
@@ -99,6 +121,13 @@ export default function MisTareas(_props: MisTareasProps) {
             {materiasUnicas.map((m) => <option key={m} value={m}>{m}</option>)}
           </select>
         </label>
+        <label className="registro-select">
+          <span>Periodo</span>
+          <select value={filtroPeriodo} onChange={(e) => setFiltroPeriodo(e.target.value)} className="input-field" style={{ width: 150 }}>
+            <option value="">Todos</option>
+            {periodosUnicos.map((p) => <option key={p} value={p}>{p}</option>)}
+          </select>
+        </label>
       </div>
 
       {/* Lista agrupada por materia */}
@@ -116,6 +145,7 @@ export default function MisTareas(_props: MisTareasProps) {
                   <div className="tarea-meta">
                     <span className={`chip ${t.tipo === 'taller' ? 'teal' : t.tipo === 'examen' ? 'red' : ''}`}>{t.tipo}</span>
                     {t.momento && <span className="chip">Momento {t.momento}</span>}
+                    {t.periodo && <span className="chip">{t.periodo}</span>}
                     <span className="chip">Límite: {formatoFecha(t.fecha_limite)}</span>
                   </div>
                 </div>

@@ -8,15 +8,18 @@ on:
 
 jobs:
   backend:
-    name: Backend (compilacion Python)
+    name: Backend (compilacion y tests)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
+      - run: pip install -r backend/requirements.txt pytest
       - name: Compilar todos los modulos
         run: python -m compileall -q backend/app
+      - name: Tests unitarios
+        run: python -m pytest backend/tests -q
 
   frontend:
     name: Frontend (tipos TypeScript)

@@ -227,15 +227,19 @@ export default function TareasProfesor({ idProfesor }: TareasProfesorProps) {
                             <th>Estudiante</th>
                             <th>Subida</th>
                             <th>Comentario</th>
+                            <th>Entrega</th>
                             <th>Calificación</th>
                           </tr>
                         </thead>
                         <tbody>
-                          {det.entregas.map((e) => (
+                          {det.entregas.map((e, idx) => {
+                            const vigente = det.entregas.findIndex((x) => x.cedula === e.cedula) === idx;
+                            return (
                             <tr key={e.id_entrega}>
                               <td><span className="chip teal">{e.cedula}</span> {e.nombre}</td>
                               <td>{formatoFecha(e.subida_en)}</td>
                               <td>{e.comentario || '—'}</td>
+                              <td>{vigente ? <span className="chip green">Válida</span> : <span className="chip">Anterior</span>}</td>
                               <td style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
                                 <input
                                   type="number"
@@ -256,7 +260,8 @@ export default function TareasProfesor({ idProfesor }: TareasProfesorProps) {
                                 </button>
                               </td>
                             </tr>
-                          ))}
+                            );
+                          })}
                         </tbody>
                       </table>
                     </div>

@@ -28,16 +28,16 @@ Estado en la rama `feature/pro`: las limitaciones originales del portal HTML se 
 
 ## Tareas y archivos
 
-- **Archivos en disco local:** apoyos y entregas en `backend/archivos/` (gitignored), sin almacenamiento externo ni antivirus; limite 20 MB por archivo (PDF/MP4/WebM). **Pendiente para produccion** (S3 o similar).
-- **La entrega mas reciente cuenta:** la API conserva los intentos pero el profesor solo ve la ultima por estudiante. *(Decision documentada.)*
+- **Archivos en disco local:** apoyos y entregas en `backend/archivos/` (gitignored), sin almacenamiento externo ni antivirus; limite 20 MB por archivo (PDF/MP4/WebM). La carpeta ahora es configurable con `ARCHIVOS_DIR` en `backend/.env`; el salto a S3 queda para produccion.
+- ~~**La entrega mas reciente cuenta**~~ **Resuelto.** La vista de entregas del profesor muestra todos los intentos y marca cada fila como **Válida** (la mas reciente, la que cuenta para calificar) o **Anterior**.
 - **PDFs en disco:** ~~quedaban como archivos sueltos~~ **Resuelto.** Los reportes se sirven en memoria y el archivo temporal se borra al instante; la descarga llega con nombre limpio (`Recibo_Matricula_{cedula}.pdf`, `Reporte_Notas_{cedula}.pdf`).
 
 ## Frontend
 
-- **Framework y automatizacion:** ~~JavaScript puro sin build ni CI~~ **Resuelto en gran parte.** El portal es React 19 + TypeScript con chequeo de tipos (`npx tsc --noEmit`) y CI en GitHub Actions (`.github/workflows/ci.yml`: compila el backend y valida los tipos en cada push). No hay tests unitarios todavia.
+- **Framework y automatizacion:** ~~JavaScript puro sin build ni CI~~ **Resuelto.** El portal es React 19 + TypeScript con chequeo de tipos y CI en GitHub Actions que compila el backend, corre los tests unitarios en pytest (hash de claves, JWT, validadores de tareas y almacenamiento) y valida los tipos en cada push.
 - **Estado en memoria:** la sesion y los filtros se pierden al recargar. *(Decision de seguridad: nada en `localStorage`/`sessionStorage`/cookies.)*
 - **Paginacion de catalogos:** ~~las tablas crecian sin limite~~ **Resuelto.** 20 filas por pagina con controles Anterior/Siguiente, ademas de la busqueda y el filtro por facultad.
-- **Mis tareas solo del periodo vigente:** el endpoint `/tareas/` del estudiante devuelve tareas de matriculas activas en periodos abiertos, asi que el filtro de periodo no navega hacia periodos pasados. *(Decision de diseno del endpoint.)*
+- ~~**Mis tareas solo del periodo vigente**~~ **Resuelto.** El endpoint devuelve las tareas de todas las matriculas activas del estudiante (las vigentes primero, las pasadas despues) y el portal trae filtro por periodo con el chip de periodo en cada tarea.
 - **Semestre del estudiante manual:** no avanza automaticamente al terminar un periodo. *(Decision documentada.)*
 
 ## Legado

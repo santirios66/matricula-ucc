@@ -283,10 +283,10 @@ def listar_tareas(id_materia: str | None = None, sesion: dict = Depends(autentic
                         "t.archivo_apoyo, t.creada_en, t.tipo, t.momento, mat.nombre_curso "
                         "FROM tareas t JOIN materias mat ON mat.id_materia = t.id_materia "
                         "WHERE t.id_materia IN ("
-                        "SELECT m.id_materia FROM matriculas m JOIN periodos p ON p.periodo = m.periodo "
-                        "WHERE m.cedula = %s AND m.estado = 'Activa' "
-                        "AND CURRENT_DATE BETWEEN p.fecha_inicio AND p.fecha_fin) "
-                        "AND t.id_materia = %s ORDER BY t.fecha_limite, t.id_tarea",
+                        "SELECT m.id_materia FROM matriculas m "
+                        "WHERE m.cedula = %s AND m.estado = 'Activa') "
+                        "AND t.id_materia = %s "
+                        "ORDER BY (t.fecha_limite < CURRENT_DATE), t.fecha_limite, t.id_tarea",
                         (sesion["id_persona"], id_materia),
                     )
                 else:
@@ -295,10 +295,9 @@ def listar_tareas(id_materia: str | None = None, sesion: dict = Depends(autentic
                         "t.archivo_apoyo, t.creada_en, t.tipo, t.momento, mat.nombre_curso "
                         "FROM tareas t JOIN materias mat ON mat.id_materia = t.id_materia "
                         "WHERE t.id_materia IN ("
-                        "SELECT m.id_materia FROM matriculas m JOIN periodos p ON p.periodo = m.periodo "
-                        "WHERE m.cedula = %s AND m.estado = 'Activa' "
-                        "AND CURRENT_DATE BETWEEN p.fecha_inicio AND p.fecha_fin) "
-                        "ORDER BY t.fecha_limite, t.id_tarea",
+                        "SELECT m.id_materia FROM matriculas m "
+                        "WHERE m.cedula = %s AND m.estado = 'Activa') "
+                        "ORDER BY (t.fecha_limite < CURRENT_DATE), t.fecha_limite, t.id_tarea",
                         (sesion["id_persona"],),
                     )
             else:
