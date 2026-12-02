@@ -1554,6 +1554,58 @@ body.tema-claro .carrito-item { background: rgba(15, 23, 42, 0.03); border-color
 .chat-contacto:nth-child(7) { animation-delay: .3s; }
 .chat-contacto:nth-child(8) { animation-delay: .35s; }
 
+/* ====== Animaciones generales de la aplicacion (como las del chat) ====== */
+/* Solo para quien permite movimiento en su sistema */
+@media (prefers-reduced-motion: no-preference) {
+  /* Cada vista entra suave al cambiar de seccion */
+  .app-content > * { animation: aparecer .3s ease-out both; }
+  .app-content > *:nth-child(1) { animation-delay: .02s; }
+  .app-content > *:nth-child(2) { animation-delay: .06s; }
+  .app-content > *:nth-child(3) { animation-delay: .1s; }
+  .app-content > *:nth-child(4) { animation-delay: .14s; }
+  .app-content > *:nth-child(5) { animation-delay: .18s; }
+  .app-content > *:nth-child(6) { animation-delay: .22s; }
+  .app-content > *:nth-child(n+7) { animation-delay: .26s; }
+
+  /* El panel de la IA abre con el mismo rebote del chat */
+  .ia-panel { animation: panel-pop .3s cubic-bezier(.34, 1.4, .64, 1); }
+
+  /* Los mensajes de la IA entran deslizandose como los del chat */
+  .ia-msg.ia-user { animation: burbuja-entra-der .22s ease-out; }
+  .ia-msg.ia-bot { animation: burbuja-entra-izq .22s ease-out; }
+
+  /* Columnas del tablero de matricular entran escalonadas */
+  .semestre-columna { animation: aparecer .35s ease-out both; }
+  .semestre-columna:nth-child(1) { animation-delay: .05s; }
+  .semestre-columna:nth-child(2) { animation-delay: .12s; }
+  .semestre-columna:nth-child(3) { animation-delay: .19s; }
+  .semestre-columna:nth-child(n+4) { animation-delay: .26s; }
+
+  /* Bloques del horario caen suave */
+  .horario-bloque { animation: burbuja-entra-izq .3s ease-out both; }
+
+  /* Banner de bienvenida con rebote */
+  .welcome-banner { animation: panel-pop .35s cubic-bezier(.34, 1.4, .64, 1) both; }
+
+  /* Acciones rapidas escalonadas */
+  .accion-card { animation: aparecer .3s ease-out both; }
+  .accion-card:nth-child(2) { animation-delay: .07s; }
+  .accion-card:nth-child(3) { animation-delay: .14s; }
+  .accion-card:nth-child(4) { animation-delay: .21s; }
+
+  /* Filas de la vista lista del carrito */
+  .carrito-opcion { animation: aparecer .25s ease-out both; }
+  .carrito-opcion:nth-child(2) { animation-delay: .04s; }
+  .carrito-opcion:nth-child(3) { animation-delay: .08s; }
+  .carrito-opcion:nth-child(n+4) { animation-delay: .12s; }
+
+  /* Tarjetas del plan de estudios */
+  .plan-item { animation: aparecer .25s ease-out both; }
+  .plan-item:nth-child(2) { animation-delay: .05s; }
+  .plan-item:nth-child(3) { animation-delay: .1s; }
+  .plan-item:nth-child(n+4) { animation-delay: .15s; }
+}
+
 /* ====== Paginacion de catalogos ====== */.paginacion {
   display: flex;
   align-items: center;
