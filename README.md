@@ -115,9 +115,10 @@ MatriculaUniversitaria_v3/
 ├── frontend-react/           # Portal web (ver frontend-react/README.md)
 │   └── src/
 │       ├── api/              # cliente tipado (JWT Bearer) e interfaces
-│       ├── components/       # Login, CambioClave, RecoverPassword, BloqueHorario
+│       ├── components/     # Login, CambioClave, RecoverPassword, BloqueHorario,
+│       │                  # AsistenteIA (chat con IA) y ChatMensajes (chat flotante)
 │       ├── views/
-│       │   ├── estudiante/   # Matricular, Registro, MisNotas, MisTareas
+│       │   ├── estudiante/   # Matricular, Horario, Registro, MisNotas, MisTareas
 │       │   ├── profesor/     # IngresarNotas, TareasProfesor, ReportesProfesor
 │       │   └── admin/        # CatalogoAdmin, PlanPrograma, CuentasAdmin
 │       └── styles/global.css # design system: tema oscuro y claro
@@ -173,7 +174,7 @@ sequenceDiagram
 | Rol | Vistas | Puede |
 |---|---|---|
 | **Administrador** | Resumen con grafico de matriculas, 6 catalogos con CRUD, Plan de estudios por programa, Cuentas | Crear/editar/eliminar registros, gestionar planes y crear cuentas con claves temporales |
-| **Estudiante** | Resumen, Matricular (tablero y lista), Registro academico, Mis notas, Mis tareas, Mis documentos | Armar su carrito, confirmar matricula, editar su matricula antes de que inicie el periodo, subir entregas, descargar PDFs |
+| **Estudiante** | Resumen, Matricular (tablero y lista), Mi horario semanal, Registro academico, Mis notas, Mis tareas, chat flotante con sus profesores, Mis documentos | Armar su carrito, confirmar matricula (hasta que cierre la ventana), editar su matricula antes de que inicie el periodo, subir entregas, descargar PDFs |
 | **Profesor** | Ingresar notas (con sugerencias calculadas), Tareas (crear, ver entregas, calificar), Reportes | Calificar solo en sus materias, publicar tareas con archivo de apoyo, calificar sin archivo en quiz/examen |
 
 ## Reglas de negocio

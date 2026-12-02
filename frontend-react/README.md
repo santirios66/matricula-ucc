@@ -29,6 +29,7 @@ src/
 │   ├── Resumen.tsx       #   Panel inicial comun; rolean interno (grafico de matriculas en admin)
 │   ├── estudiante/       #   Una vista por archivo:
 │   │   ├── Matricular.tsx     # Tablero por semestres + vista lista, carrito, Mi matricula del periodo
+│   │   ├── Horario.tsx        # Horario semanal con un bloque de color por materia
 │   │   ├── Registro.tsx      # Registro academico por periodo con promedios
 │   │   ├── MisNotas.tsx      # Notas por materia y periodo, con actividades calificadas
 │   │   └── MisTareas.tsx     # Tareas con filtro, subida de entregas y descarga de apoyos

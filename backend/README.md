@@ -49,6 +49,8 @@ La organizacion en paquetes (`core/`, `security/`, `services/`) separa responsab
 | `notas.py` | `/notas` | listado (manual + calculada), alta, PUT, DELETE y sugerencias por materia |
 | `tareas.py` | `/tareas` | CRUD de tareas, entregas (con archivo), calificaciones y descargas |
 | `pdf.py` | `/pdf` | Recibo de matricula y boletin de notas (en memoria, con permiso por rol) |
+| `mensajes.py` | `/mensajes` | Chat entre estudiante, profesor y admin: contactos, hilo, enviar y borrar (un mensaje o la conversacion completa) |
+| `chatbot.py` | `/chatbot` | Asistente con IA (Gemini) con el contexto del rol que pregunta; requiere `IA_API_KEY` en `.env` |
 
 ## Autenticacion y permisos
 
@@ -73,6 +75,8 @@ La organizacion en paquetes (`core/`, `security/`, `services/`) separa responsab
 | 11 | `V11__recuperacion_clave.sql` | Columnas de token de recuperacion en `usuarios` |
 | 12 | `V12__auditoria.sql` | Auditoria de catalogos y `profesores.correo` |
 | 13 | `V13__intentos_login.sql` | Bloqueo de login persistente en `usuarios` |
+| 14 | `V14__mensajes_chat.sql` | Tabla `mensajes` del chat estudiante-profesor |
+| 15 | `V15__chat_admin.sql` | El admin entra al chat: partes del hilo opcionales |
 
 ## Variables de entorno
 

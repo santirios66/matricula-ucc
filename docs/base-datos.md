@@ -80,3 +80,11 @@ erDiagram
 | 11 | `V11__recuperacion_clave.sql` | `usuarios.reset_token` y `reset_expira` |
 | 12 | `V12__auditoria.sql` | Columnas de auditoria en catalogos y `profesores.correo` |
 | 13 | `V13__intentos_login.sql` | `usuarios.intentos_fallidos` y `bloqueado_hasta` (bloqueo persistente) |
+| 14 | `V14__mensajes_chat.sql` | Tabla `mensajes` del chat estudiante-profesor |
+| 15 | `V15__chat_admin.sql` | El admin entra al chat: partes del hilo opcionales |
+
+## Chat
+
+| Tabla | Columnas | Notas |
+|---|---|---|
+| `mensajes` | `id_mensaje` PK, `cedula_estudiante` nullable FK, `id_profesor` nullable FK, `texto` (max 1000), `enviado_por` ('Estudiante'/'Profesor'/'Administrador'), `fecha` | V14; con CHECK de que al menos una parte este presente. Hilo estudiante-profesor: ambas; admin-profesor: solo `id_profesor`; admin-estudiante: solo `cedula_estudiante` (V15). |

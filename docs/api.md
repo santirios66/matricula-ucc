@@ -306,6 +306,39 @@ Todos exigen `Administrador`.
 
 ---
 
+## Chat — `routers/mensajes.py` (requiere sesion)
+
+Hilos entre estudiante y profesor que comparten materia; el admin conversa con cualquiera.
+
+### `GET /mensajes/contactos`
+- **Visibilidad:** estudiante ve los profesores de sus materias activas; profesor sus estudiantes; admin todos, con etiqueta de rol.
+- **Salida 200:** `[{id, nombre, rol, ultimo, ultimo_fecha, ultimo_de}]` con el ultimo mensaje de cada hilo.
+
+### `GET /mensajes/hilo?otro=...&rol_otro=...`
+- **Que devuelve:** todos los mensajes del hilo, del mas antiguo al mas reciente.
+- **Errores:** `403` escribir a quien no comparte materia; `404` contacto inexistente (admin); `422` rol_otro invalido (admin).
+
+### `POST /mensajes`
+- **Entrada:** `{"otro", "texto" (max 1000), "rol_otro"}` — `rol_otro` solo lo necesita el admin.
+- **Salida 201:** el mensaje creado. Un 403 evita escribir a quien no corresponde.
+
+### `DELETE /mensajes/hilo?otro=...&rol_otro=...`
+- **Que hace:** vacia la conversacion completa; solo participantes del hilo.
+- **Salida 200:** `{"mensaje": "Conversacion borrada", "eliminados": n}`.
+
+### `DELETE /mensajes/{id_mensaje}`
+- **Que hace:** borra un mensaje del hilo propio (el admin, de cualquiera).
+- **Errores:** `403` hilo ajeno; `404` mensaje inexistente.
+
+## Asistente IA — `routers/chatbot.py` (requiere sesion)
+
+### `POST /chatbot`
+- **Entrada:** `{"pregunta" (max 500), "historial": [{es_usuario, texto}]}` (se envian los ultimos 6).
+- **Que hace:** arma el contexto del rol (materias del estudiante, materias del profesor, totales del admin) y consulta Gemini con `IA_API_KEY`.
+- **Salida 200:** `{"respuesta", "modelo"}`. Sin clave configurada responde `503` con las instrucciones; con la API caida o el modelo saturado prueba en cadena `gemini-3.5-flash`, `flash-lite-latest`, `flash-latest` y `2.5-flash`.
+
+---
+
 ## Matriz resumen de roles
 
 | Endpoint | Publico | Estudiante | Profesor | Admin |
