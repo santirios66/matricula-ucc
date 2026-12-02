@@ -4,6 +4,8 @@
 # Se arranca desde backend/ con: uvicorn app.main:app --reload
 # ==========================================
 
+import os
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -20,6 +22,8 @@ try:
     from app.routers.pdf import router as pdf_router
     from app.routers.periodos import router as periodos_router
     from app.routers.tareas import router as tareas_router
+    from app.routers.chatbot import router as chatbot_router
+    from app.routers.mensajes import router as mensajes_router
 except ImportError:
     from routers.facultades import router as facultades_router
     from routers.programas import router as programas_router
@@ -33,12 +37,25 @@ except ImportError:
     from routers.pdf import router as pdf_router
     from routers.periodos import router as periodos_router
     from routers.tareas import router as tareas_router
+    from routers.chatbot import router as chatbot_router
+    from routers.mensajes import router as mensajes_router
 
 app = FastAPI(title="Matrícula Universitaria API")
 
+# CORS configurable desde backend/.env (CORS_ORIGINS, separado por comas).
+# Por defecto quedan los dos portales locales; en despliegue se agregan los
+# dominios de Vercel/Render sin tocar el codigo.
+try:
+    from dotenv import load_dotenv
+    load_dotenv()
+except ImportError:
+    pass
+
+_CORS_DEFECTO = "http://localhost:5173,http://localhost:5174"
+_origenes = [o.strip() for o in os.getenv("CORS_ORIGINS", _CORS_DEFECTO).split(",") if o.strip()]
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173"],
+    allow_origins=_origenes or _CORS_DEFECTO.split(","),
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -56,6 +73,8 @@ app.include_router(auth_router)
 app.include_router(pdf_router)
 app.include_router(periodos_router)
 app.include_router(tareas_router)
+app.include_router(chatbot_router)
+app.include_router(mensajes_router)
 
 
 @app.get("/health")

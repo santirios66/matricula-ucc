@@ -189,6 +189,21 @@ def materias_disponibles(cedula: str):
                 (cedula,),
             )
             matriculadas = {id_materia for (id_materia,) in cur.fetchall()}
+            # Cupos restantes por materia en el periodo abierto (misma regla de
+            # cupos del POST/lote): cuenta los matriculados de ese periodo.
+            cur.execute(
+                "SELECT periodo FROM periodos "
+                "WHERE fecha_inicio <= CURRENT_DATE AND fecha_fin >= CURRENT_DATE"
+            )
+            fila_abierto = cur.fetchone()
+            periodo_cupos = fila_abierto[0] if fila_abierto else None
+            ocupados_por_materia = {}
+            if periodo_cupos:
+                cur.execute(
+                    "SELECT id_materia, COUNT(*) FROM matriculas WHERE periodo = %s GROUP BY id_materia",
+                    (periodo_cupos,),
+                )
+                ocupados_por_materia = {id_m: int(n) for id_m, n in cur.fetchall()}
         respuesta = []
         for id_materia, semestre, obligatoria, nombre_curso, creditos, cupos, horario, id_profesor, dia, hora_inicio, hora_fin in filas:
             definitiva = definitiva_por_materia.get(id_materia)
@@ -212,6 +227,9 @@ def materias_disponibles(cedula: str):
                 "nombre_curso": nombre_curso,
                 "creditos": creditos,
                 "cupos": cupos,
+                "matriculados": ocupados_por_materia.get(id_materia, 0),
+                "cupos_restantes": max(0, int(cupos or 0) - ocupados_por_materia.get(id_materia, 0)),
+                "periodo_cupos": periodo_cupos,
                 "horario": horario,
                 "id_profesor": id_profesor,
                 "semestre": semestre,

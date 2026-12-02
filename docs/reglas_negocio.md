@@ -23,7 +23,7 @@ Cada regla con el archivo y la funcion del backend que la enforce. El frontend r
 | Solo materias del **plan de estudios del programa** del estudiante (V7). | `matriculas.py` → `crear_matriculas_lote` y `actualizar_matricula` (consulta `plan_estudios`, error "Materias fuera del plan de estudios"). |
 | **Requisitos previos** (V8): toda materia del carrito exige sus requisitos con definitiva >= 3.0. | `matriculas.py` → `crear_matriculas_lote` y `actualizar_matricula` (validacion antes de insertar); consulta previa en `estudiantes.py` → `materias_disponibles` (`requisitos_faltantes`, `bloqueada`). |
 | **Cupos**: no se puede superar `materias.cupos` en el periodo (COUNT de matriculados, sin descuento en la tabla). | `matriculas.py` → `crear_matricula`, `crear_matriculas_lote` y `actualizar_matricula`. |
-| **Cruce de horario**: dos materias del carrito no pueden cruzarse (mismo dia y horas solapadas, V10). | `matriculas.py` → `crear_matriculas_lote` y `actualizar_matricula`; advertencia previa en `frontend/app.js` (`hayCruceHorario`). |
+| **Cruce de horario**: dos materias del carrito no pueden cruzarse (mismo dia y horas solapadas, V10). | `matriculas.py` → `crear_matriculas_lote` y `actualizar_matricula`; advertencia previa en `frontend-react/src/views/estudiante/Matricular.tsx` (`hayCruce`). |
 | No repetir la misma materia en el mismo periodo. | Restriccion `UNIQUE (cedula, id_materia, periodo)` de `migrations/V1__crear_tablas.sql`; 409 explicito en lote/PUT para repetidas dentro del carrito. |
 | El lote crea una **cabecera con radicado unico** de 8 caracteres y es transaccional: si algo falla no se guarda nada. | `matriculas.py` → `crear_matriculas_lote` + `migrations/V9__matricula_cabecera.sql`. |
 | PUT `/matriculas/{id}` con `id_materias` reemplaza el conjunto completo: agrega las que faltan y elimina (con sus notas) las que no esten. | `matriculas.py` → `actualizar_matricula`. |
@@ -35,7 +35,7 @@ Cada regla con el archivo y la funcion del backend que la enforce. El frontend r
 |---|---|
 | Notas entre **0.0 y 5.0**; `definitiva = round((n1+n2+n3)/3, 2)`; **Aprobado** con definitiva >= 3.0. | `notas.py` → `crear_nota` (y CHECKs de `V1__crear_tablas.sql`). |
 | Solo el profesor de la materia (o admin) registra notas; una matricula solo tiene una nota. | `notas.py` → `crear_nota`. |
-| Notas **calculadas por momentos** para matriculas sin nota a mano: N1/N2/N3 desde tareas con `momento` calificadas; un momento sin calificaciones es `null`; estado "Pendiente" si no hay ninguna. | `backend/app/calculo_notas.py` (`calcular_notas_por_momento`) usado en `notas.py` → `listar_notas`; sugerencias para el profesor en `calculo_notas.py` (`sugerencias_por_materia`) expuestas en `GET /notas/sugerencias/{id_materia}` (solo lectura). |
+| Notas **calculadas por momentos** para matriculas sin nota a mano: N1/N2/N3 desde tareas con `momento` calificadas; un momento sin calificaciones es `null`; estado "Pendiente" si no hay ninguna. | `backend/app/services/calculo_notas.py` (`calcular_notas_por_momento`) usado en `notas.py` → `listar_notas`; sugerencias para el profesor en `services/calculo_notas.py` (`sugerencias_por_materia`) expuestas en `GET /notas/sugerencias/{id_materia}` (solo lectura). |
 | En el historial por periodo, el estado por materia es `Cursando` si el periodo esta abierto; si no `Aprobada` (>= 3.0), `Reprobada` (< 3.0) o `Sin nota`; promedios **ponderados por creditos**, ignorando materias sin nota. | `estudiantes.py` → `matriculas_por_periodo`. |
 
 ## Tareas y entregas
@@ -44,7 +44,7 @@ Cada regla con el archivo y la funcion del backend que la enforce. El frontend r
 |---|---|
 | Solo el profesor crea tareas y solo en **sus** materias. | `tareas.py` → `crear_tarea`. |
 | Tipos validos: taller, quiz, examen, trabajo; **momento** 1 a 3 (nullable). | `tareas.py` (`_tipo_valido`, `_momento_valido`) + CHECKs de `V5__tipo_tarea.sql` y `V6__momento_tarea.sql`. |
-| Archivo de apoyo/entrega: PDF, MP4 o WebM, maximo 20 MB. | `backend/app/almacenamiento.py` → `validar_archivo`, `guardar_archivo` (usados por `tareas.py`). |
+| Archivo de apoyo/entrega: PDF, MP4 o WebM, maximo 20 MB. | `backend/app/services/almacenamiento.py` → `validar_archivo`, `guardar_archivo` (usados por `tareas.py`). |
 | En quiz y examen la entrega de archivo es opcional: se califica directamente. | `tareas.py` → `crear_calificacion_directa` (crea o actualiza la entrega con la calificacion). |
 | De varias entregas de la misma tarea cuenta **la mas reciente**. | `tareas.py` → `listar_tareas` (ORDER BY subida_en DESC LIMIT 1) y calculo de actividades en `notas.py` (DISTINCT ON por tarea). |
 | Las entregas las ve y califica solo el profesor dueño de la materia. | `tareas.py` → `listar_entregas`, `calificar_entrega`, `crear_calificacion_directa`. |

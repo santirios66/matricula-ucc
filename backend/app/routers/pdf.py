@@ -4,10 +4,11 @@
 # Reutiliza pdf_reportes.py; no escribe SQL nuevo.
 # ==========================================
 
+import os
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Path, Query, status
-from fastapi.responses import FileResponse
+from fastapi.responses import Response
 
 try:
     from app.database import obtener_conexion
@@ -83,10 +84,14 @@ def descargar_pdf_matricula(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=archivo_o_mensaje,
         )
-    return FileResponse(
-        path=archivo_o_mensaje,
+    # Se lee a memoria y se borra el archivo: no quedan PDFs sueltos en el servidor
+    with open(archivo_o_mensaje, "rb") as f:
+        datos = f.read()
+    os.remove(archivo_o_mensaje)
+    return Response(
+        content=datos,
         media_type="application/pdf",
-        filename=archivo_o_mensaje,
+        headers={"Content-Disposition": f'attachment; filename="Recibo_Matricula_{cedula}.pdf"'},
     )
 
 
@@ -101,8 +106,12 @@ def descargar_pdf_notas(cedula: str = Path(..., min_length=1), sesion: dict = De
             status_code=status.HTTP_404_NOT_FOUND,
             detail=archivo_o_mensaje,
         )
-    return FileResponse(
-        path=archivo_o_mensaje,
+    # Se lee a memoria y se borra el archivo: no quedan PDFs sueltos en el servidor
+    with open(archivo_o_mensaje, "rb") as f:
+        datos = f.read()
+    os.remove(archivo_o_mensaje)
+    return Response(
+        content=datos,
         media_type="application/pdf",
-        filename=archivo_o_mensaje,
+        headers={"Content-Disposition": f'attachment; filename="Reporte_Notas_{cedula}.pdf"'},
     )

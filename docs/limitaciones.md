@@ -2,43 +2,45 @@
 
 Lo que el sistema **no** hace, segun el codigo y la documentacion. Es un proyecto academico: varias de estas decisiones son a proposito y estan aqui para no vender humo.
 
+Estado en la rama `feature/pro`: las limitaciones originales del portal HTML se revisaron una por una; las resueltas se marcan con **Resuelto** y las que siguen se explican.
+
 ## Seguridad
 
-- **Sin HTTPS ni tokens:** la clave viaja en el encabezado `X-Clave` en texto plano en cada peticion (solo HTTP local). No hay JWT ni sesiones en servidor: cada request re-autentica.
-- **Sin limite de intentos de login:** no hay bloqueo por fuerza bruta (habria que persistir intentos en la base).
-- **Credenciales de PostgreSQL en archivos locales:** `backend/.env` (y el `conexion.py` del legado de escritorio) guardan la clave en texto plano. Estan en `.gitignore` y no se publican, pero cualquiera con acceso a la maquina las lee. **Pendiente: no existe `backend/.env.example`** para facilitar la configuracion sin copiar credenciales de otra persona.
-- **Recuperacion de clave solo por admin:** el usuario no puede recuperarla solo; `POST /auth/restablecer-clave` exige credenciales de administrador.
-- **CORS restringido a `http://localhost:5173`:** pensado para desarrollo local de una sola maquina; no hay despliegue ni dominios configurables.
+- **Tokens y login:** ~~sin JWT~~ **Resuelto.** Login con JWT Bearer (`Authorization: Bearer`), con `X-Usuario`/`X-Clave` como respaldo de compatibilidad. El secreto se configura con `JWT_SECRET` en `backend/.env` (documentado en `.env.example`). **HTTPS: pendiente del despliegue** (Render y Vercel lo sirven por defecto).
+- **Limite de intentos:** ~~sin bloqueo por fuerza bruta~~ **Resuelto.** 5 intentos fallidos bloquean el login 10 minutos (HTTP 429). Desde V13 el contador y el bloqueo viven en la tabla `usuarios` y sobreviven reinicios de la API; cambiar o restablecer la clave desbloquea al instante.
+- **Credenciales locales:** `backend/.env` guarda la clave de PostgreSQL en texto plano (gitignored). ~~Faltaba `.env.example`~~ **Resuelto:** existe y documenta `DB_*`, `SMTP_*`, `CORS_ORIGINS` y `JWT_SECRET`.
+- **Recuperacion de clave:** ~~solo por admin~~ **Resuelto.** Recuperacion en 3 pasos por correo (`/auth/recuperar-clave`) para estudiantes y profesores, con codigo de un solo uso (V11); sin SMTP configurado, el codigo sale en consola (modo desarrollo).
+- **CORS:** ~~fijo en localhost:5173~~ **Resuelto.** Los origenes se configuran con `CORS_ORIGINS` en `backend/.env`; por defecto van los portales locales 5173 y 5174, y en despliegue se agregan los dominios sin tocar codigo.
 
 ## Notas
 
-- **Las notas no se editan ni se borran:** no existe `PUT`/`DELETE` en `/notas/`; un error obliga a compensar por base de datos.
-- **Convivencia calculada/manual:** una matricula sin nota a mano muestra N1/N2/N3 calculadas desde tareas; si el profesor luego registra la nota a mano, esa pasa a ser la definitiva. No hay marcado de "nota oficial" frente a la calculada mas alla del campo `calculada: true/false` del GET.
-- **Redondeo:** la definitiva se calcula con `round(..., 2)` y la columna es `NUMERIC(3,2)`.
+- **Edicion y borrado:** ~~no existia PUT/DELETE en /notas/~~ **Resuelto.** `PUT /notas/{id}` edita y `DELETE /notas/{id}` borra una nota manual (el estudiante vuelve a ver la calculada desde tareas). El profesor tiene botones Actualizar y Borrar.
+- **Convivencia calculada/manual:** una matricula sin nota a mano muestra N1/N2/N3 calculadas desde tareas; si el profesor registra la nota a mano, esa pasa a ser la definitiva. El campo `calculada: true/false` del GET la distingue. *(Decision documentada.)*
+- **Redondeo:** la definitiva se calcula con `round(..., 2)` sobre `NUMERIC(3,2)`. *(Decision documentada.)*
 
 ## Matricula
 
-- **DELETE deja la cabecera huerfana:** `DELETE /matriculas/{id}` borra notas y filas de matricula, pero no limpia la fila de `matriculas_lote`; el radicado queda sin filas asociadas.
-- **Cupos sin descuento:** la disponibilidad se calcula con `COUNT` de matriculados contra `materias.cupos`; no hay columna de cupos restantes ni aviso de "quedan N".
-- **Periodos huerfanos:** matriculas cuyo `periodo` no existe en la tabla `periodos` (datos antiguos) no tienen historial consultable; el Registro academico las lista con un aviso de "periodo no configurado" en lugar de datos.
-- **Materias fuera del plan en matriculas viejas:** las reglas de plan/requisitos aplican al crear o editar; las filas historicas no se auditan hacia atras.
-- **Radical solo del lote:** las matriculas creadas con `POST /matriculas/` (unitario) no generan cabecera ni radicado (`matriculas.id_lote` es nullable por V9); el recibo lo avisa.
+- **Cabecera del lote:** ~~DELETE dejaba la fila de `matriculas_lote` huerfana~~ **Resuelto.** `DELETE /matriculas/{id}` limpia las cabeceras que quedan sin filas.
+- **Cupos:** ~~sin aviso de "quedan N"~~ **Resuelto.** `/estudiantes/{cedula}/materias-disponibles` incluye `matriculados` y `cupos_restantes` del periodo abierto; las tarjetas y la lista muestran "Quedan N" o "Sin cupos", y el carrito no deja agregar una materia sin cupos. La disponibilidad sigue calculandose con COUNT (misma regla del POST).
+- **Periodos huerfanos:** matriculas cuyo periodo no existe en `periodos` (datos antiguos) no tienen historial consultable. Como en el portal original, el Registro academico los lista pero muestra el aviso de "periodo no configurado" en lugar de datos. *(Calidad de datos de prueba, no un bug.)*
+- **Materias fuera del plan en matriculas viejas:** las reglas de plan, requisitos, cupos y cruces aplican al crear o editar; las filas historicas no se auditan hacia atras. *(Decision documentada.)*
+- **Radicado solo del lote:** las matriculas creadas con `POST /matriculas/` unitario no generan cabecera ni radicado (`id_lote` es nullable por V9). *(Decision documentada.)*
 
 ## Tareas y archivos
 
-- **Archivos en disco local:** los apoyos y entregas se guardan en `backend/archivos/` (ignorado por git), sin almacenamiento externo ni antivirus; limite de 20 MB por archivo (PDF/MP4/WebM).
-- **La entrega mas reciente cuenta:** no hay historial de intentos visible para el profesor en la UI (la API conserva las filas, pero solo la ultima se usa).
-- **PDFs generados a demanda** en la carpeta del backend (quedan como archivos sueltos; `*.pdf` esta en `.gitignore`).
+- **Archivos en disco local:** apoyos y entregas en `backend/archivos/` (gitignored), sin almacenamiento externo ni antivirus; limite 20 MB por archivo (PDF/MP4/WebM). La carpeta ahora es configurable con `ARCHIVOS_DIR` en `backend/.env`; el salto a S3 queda para produccion.
+- ~~**La entrega mas reciente cuenta**~~ **Resuelto.** La vista de entregas del profesor muestra todos los intentos y marca cada fila como **Válida** (la mas reciente, la que cuenta para calificar) o **Anterior**.
+- **PDFs en disco:** ~~quedaban como archivos sueltos~~ **Resuelto.** Los reportes se sirven en memoria y el archivo temporal se borra al instante; la descarga llega con nombre limpio (`Recibo_Matricula_{cedula}.pdf`, `Reporte_Notas_{cedula}.pdf`).
 
 ## Frontend
 
-- **Sin framework ni tests automatizados:** JavaScript puro sin build; las "pruebas" son suites manuales documentadas en `docs/pruebas_*.md`. No hay CI ni regresion automatica (pendiente).
-- **Estado en memoria:** la sesion y los filtros se pierden al recargar (decision de seguridad: nada en `localStorage`/`sessionStorage`/cookies).
-- **Catalogos sin paginacion:** los listados cargan todo y filtran en el cliente; con muchos registros la tabla crece sin limite.
-- **Mis tareas solo muestra el periodo vigente:** el endpoint `/tareas/` del estudiante solo devuelve tareas de matriculas activas en periodos abiertos, asi que el filtro de periodo no tiene efecto entre periodos pasados.
-- **Semestre del estudiante manual:** no avanza automaticamente al terminar un periodo.
+- **Framework y automatizacion:** ~~JavaScript puro sin build ni CI~~ **Resuelto.** El portal es React 19 + TypeScript con chequeo de tipos y CI en GitHub Actions que compila el backend, corre los tests unitarios en pytest (hash de claves, JWT, validadores de tareas y almacenamiento) y valida los tipos en cada push.
+- **Estado en memoria:** la sesion y los filtros se pierden al recargar. *(Decision de seguridad: nada en `localStorage`/`sessionStorage`/cookies.)*
+- **Paginacion de catalogos:** ~~las tablas crecian sin limite~~ **Resuelto.** 20 filas por pagina con controles Anterior/Siguiente, ademas de la busqueda y el filtro por facultad.
+- ~~**Mis tareas solo del periodo vigente**~~ **Resuelto.** El endpoint devuelve las tareas de todas las matriculas activas del estudiante (las vigentes primero, las pasadas despues) y el portal trae filtro por periodo con el chip de periodo en cada tarea.
+- **Semestre del estudiante manual:** no avanza automaticamente al terminar un periodo. *(Decision documentada.)*
 
 ## Legado
 
-- **`escritorio/` no se mantiene:** la app Tkinter original queda como referencia; su `conexion.py` local tiene credenciales en texto plano (gitignored) y la documentacion de instalacion no la cubre.
-- **`backend/app` mezcla epocas:** `db_postgres.py`, `seguridad.py` y `conexion_ejemplo.py` son del legado pero la API actual los reutiliza (`auth.py` importa de ellos); no son codigo muerto, pero tampoco una separacion limpia.
+- ~~**`escritorio/` no se mantiene:** la app Tkinter original quedaba como referencia~~ **Retirada:** el legado de escritorio y el portal HTML estatico se eliminaron del repositorio (su historia queda en git); la version mantenida es la API FastAPI con el portal React.
+- **Mezcla de epocas en `backend/app`:** ~~db_postgres, seguridad y conexion del legado revueltos~~ **Resuelto.** El backend se organizo en `core/` (conexion y consultas), `security/` (hash PBKDF2, JWT, dependencias por rol) y `services/` (correos con plantilla HTML, calculo de notas, almacenamiento); los archivos en la raiz de `app/` son fachadas de una linea para compatibilidad.
