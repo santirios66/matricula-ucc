@@ -11,7 +11,7 @@ import Horario from './views/estudiante/Horario';
 import Registro from './views/estudiante/Registro';
 import MisNotas from './views/estudiante/MisNotas';
 import MisTareas from './views/estudiante/MisTareas';
-import Mensajes from './views/Mensajes';
+import ChatMensajes from './components/ChatMensajes';
 import IngresarNotas from './views/profesor/IngresarNotas';
 import TareasProfesor from './views/profesor/TareasProfesor';
 import ReportesProfesor from './views/profesor/ReportesProfesor';
@@ -39,14 +39,12 @@ const MENUS: Record<Rol, { key: string; label: string; icon: string }[]> = {
     { key: 'registro', label: 'Registro académico', icon: '◫' },
     { key: 'misnotas', label: 'Mis notas', icon: '✎' },
     { key: 'mistareas', label: 'Mis tareas', icon: '❑' },
-    { key: 'mensajes', label: 'Mensajes', icon: '✉' },
     { key: 'docs', label: 'Mis documentos', icon: '⇩' },
   ],
   Profesor: [
     { key: 'resumen', label: 'Resumen', icon: '◈' },
     { key: 'ingresarnotas', label: 'Ingresar notas', icon: '✎' },
     { key: 'tareas', label: 'Tareas', icon: '❑' },
-    { key: 'mensajes', label: 'Mensajes', icon: '✉' },
     { key: 'reportes', label: 'Reportes', icon: '⇩' },
   ],
 };
@@ -231,9 +229,6 @@ export default function App() {
           {seccion === 'registro' && sesion.rol === 'Estudiante' && <Registro cedula={sesion.id_persona!} />}
           {seccion === 'misnotas' && sesion.rol === 'Estudiante' && <MisNotas cedula={sesion.id_persona!} />}
           {seccion === 'mistareas' && sesion.rol === 'Estudiante' && <MisTareas cedula={sesion.id_persona!} />}
-          {seccion === 'mensajes' && (sesion.rol === 'Estudiante' || sesion.rol === 'Profesor') && (
-            <Mensajes rol={sesion.rol} idPersona={sesion.id_persona!} />
-          )}
           {seccion === 'docs' && sesion.rol === 'Estudiante' && (
             <div>
               <h2 className="section-title">Mis documentos</h2>
@@ -282,6 +277,9 @@ export default function App() {
         </footer>
       </div>
       <AsistenteIA />
+      {(sesion.rol === 'Estudiante' || sesion.rol === 'Profesor') && (
+        <ChatMensajes rol={sesion.rol} idPersona={sesion.id_persona!} />
+      )}
     </div>
   );
 }

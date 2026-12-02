@@ -22,7 +22,9 @@ src/
 │   ├── Login.tsx         #   Login con boton ver/ocultar clave
 │   ├── CambioClave.tsx   #   Cambio obligatorio al primer ingreso (clave temporal)
 │   ├── RecoverPassword.tsx  # Recuperacion en 3 pasos (pedir codigo, verificar, nueva clave)
-│   └── BloqueHorario.tsx #   Selector visual de horario (dias, horas, atajos, barra)
+│   ├── BloqueHorario.tsx #   Selector visual de horario (dias, horas, atajos, barra)
+│   ├── AsistenteIA.tsx   #   Chat flotante con IA (contexto del rol que pregunta)
+│   └── ChatMensajes.tsx  #   Chat flotante estudiante-profesor estilo mensajeria
 ├── views/
 │   ├── Resumen.tsx       #   Panel inicial comun; rolean interno (grafico de matriculas en admin)
 │   ├── estudiante/       #   Una vista por archivo:
