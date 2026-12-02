@@ -2,7 +2,8 @@
 
 import type { Sesion } from './types';
 
-const BASE_URL = 'http://localhost:8000';
+// En despliegue se define VITE_API_URL (Vercel); en local, la API de siempre
+const BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000';
 
 let sesion: Sesion | null = null;
 
