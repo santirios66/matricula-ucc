@@ -93,7 +93,8 @@ export default function Registro({ cedula }: RegistroProps) {
       )}
 
       {!cargando && seleccionado && !configurados.has(seleccionado) && (
-        <div className="stat-card" style={{ textAlign: 'center', padding: 40 }}>
+        <div className="stat-card" style={{ borderLeft: '3px solid var(--warning)' }}>
+          <span className="stat-label" style={{ color: 'var(--warning)' }}>Periodo no configurado</span>
           <span className="section-sub">
             El periodo <b style={{ color: 'var(--warning)' }}>{seleccionado}</b> tiene matrículas pero no está
             configurado en Periodos; no se puede consultar el historial.

@@ -23,6 +23,7 @@ try:
     from app.routers.periodos import router as periodos_router
     from app.routers.tareas import router as tareas_router
     from app.routers.chatbot import router as chatbot_router
+    from app.routers.mensajes import router as mensajes_router
 except ImportError:
     from routers.facultades import router as facultades_router
     from routers.programas import router as programas_router
@@ -37,6 +38,7 @@ except ImportError:
     from routers.periodos import router as periodos_router
     from routers.tareas import router as tareas_router
     from routers.chatbot import router as chatbot_router
+    from routers.mensajes import router as mensajes_router
 
 app = FastAPI(title="Matrícula Universitaria API")
 
@@ -72,6 +74,7 @@ app.include_router(pdf_router)
 app.include_router(periodos_router)
 app.include_router(tareas_router)
 app.include_router(chatbot_router)
+app.include_router(mensajes_router)
 
 
 @app.get("/health")
