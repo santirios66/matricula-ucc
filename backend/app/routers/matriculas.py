@@ -349,17 +349,11 @@ def crear_matriculas_lote(lote: MatriculaLoteCreate, sesion: dict = Depends(aute
                     detail=f"No existe el estudiante con cédula '{cedula}'",
                 )
             id_programa, nombre_programa = fila_estudiante
-            # 1b. Ventana de matricula: antes de fecha_inicio se permite;
-            # desde fecha_inicio el periodo ya empezo y se bloquea con 409.
-            # Despues de fecha_fin el paso 0 ya respondio 422.
-            if hoy >= fecha_inicio:
-                raise HTTPException(
-                    status_code=status.HTTP_409_CONFLICT,
-                    detail=(
-                        f"El periodo '{periodo}' ya empezo. "
-                        "Para cambios, usa adicion o cancelacion."
-                    ),
-                )
+            # 1b. Ventana de matricula del lote: se puede confirmar mientras el
+            # periodo no haya terminado (el paso 0 rechaza despues de fecha_fin),
+            # tanto en registro anticipado (hoy < fecha_inicio) como dentro de la
+            # ventana. Una vez inicia el periodo, la matricula queda en solo
+            # lectura para ediciones: PUT y DELETE siguen exigiendo hoy < fecha_inicio.
             # 1c. Una sola matricula activa por periodo y bloqueo mientras el
             # semestre este en curso (Parte 8). Se bloquea la fila del
             # estudiante para que dos lotes concurrentes no puedan pasar estas
