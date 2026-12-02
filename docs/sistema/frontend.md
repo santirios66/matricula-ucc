@@ -39,7 +39,7 @@ La sesion vive **solo en memoria** (nada en `localStorage` ni cookies, decision 
 ## Detalles de interfaz
 
 - **Chat flotante (💬)**: estudiante y profesor conversan entre si y con el admin; buscador de contactos con etiqueta de rol, burbujas propias/ajenas, refresco cada 10 s, borrado de un mensaje (x) o de la conversacion completa (papelera), puntito verde con mensajes nuevos y boton para ampliar. La IA (◈) y el chat nunca se abren a la vez.
-- **Asistente IA (◈ Asistente IA)**: responde con el contexto del rol que pregunta; sin `IA_API_KEY` configurada muestra las instrucciones de activacion (`docs/integracion-ia.md`).
+- **Asistente IA (◈ Asistente IA)**: responde con el contexto del rol que pregunta; sin `IA_API_KEY` configurada muestra las instrucciones de activacion ([`guias/integracion-ia.md`](../guias/integracion-ia.md)).
 - **Tema oscuro** por defecto y **tema claro** desde el boton de la cabecera (mismo design system, estado en memoria).
 - **Responsive**: en tablet el menu pasa a barra superior deslizable; en celular todo se apila en una columna.
 - **Login**: boton de ojo para ver/ocultar la clave; claves temporales exigen cambio obligatorio antes de entrar; recuperacion en 3 pasos (pedir codigo al correo, escribir el codigo, nueva clave).
