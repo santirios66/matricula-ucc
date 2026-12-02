@@ -104,19 +104,27 @@ export default function Matricular({ cedula }: MatricularProps) {
       setAviso(`'${m.nombre_curso}' no tiene cupos disponibles en el periodo en curso.`);
       return;
     }
-    const nuevas = new Set(carrito);
-    if (nuevas.has(id)) {
-      nuevas.delete(id);
-    } else {
-      // Verificar cruce con las ya seleccionadas
-      const seleccion = [...nuevas].map((x) => porId.get(x)).filter(Boolean) as MateriaDisponible[];
+    // Aviso previo de cruce (informativo; la validacion dura vive en la actualizacion)
+    if (!carrito.has(id)) {
+      const seleccion = [...carrito].map((x) => porId.get(x)).filter(Boolean) as MateriaDisponible[];
       if (seleccion.some((s) => hayCruce(s, m))) {
         setAviso(`Cruce de horario: ${m.nombre_curso} choca con una materia del carrito.`);
         return;
       }
-      nuevas.add(id);
     }
-    setCarrito(nuevas);
+    // Actualizacion funcional: dos clics rapidos no se pisan entre si
+    setCarrito((prev) => {
+      if (prev.has(id)) {
+        const nuevas = new Set(prev);
+        nuevas.delete(id);
+        return nuevas;
+      }
+      const seleccion = [...prev].map((x) => porId.get(x)).filter(Boolean) as MateriaDisponible[];
+      if (seleccion.some((s) => hayCruce(s, m))) return prev;
+      const nuevas = new Set(prev);
+      nuevas.add(id);
+      return nuevas;
+    });
     setAviso('');
   };
 
