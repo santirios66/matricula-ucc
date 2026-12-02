@@ -4,6 +4,7 @@ import { post, setSesion, setClaveSesion, clearSesion, downloadArchivo } from '.
 import Login from './components/Login';
 import RecoverPassword from './components/RecoverPassword';
 import CambioClave from './components/CambioClave';
+import AsistenteIA from './components/AsistenteIA';
 import Resumen from './views/Resumen';
 import Matricular from './views/estudiante/Matricular';
 import Horario from './views/estudiante/Horario';
@@ -164,7 +165,14 @@ export default function App() {
   return (
     <div className="app-shell">
       <aside className="app-sidebar">
-        <div className="sidebar-brand">
+        <button
+          className="sidebar-brand"
+          onClick={() => {
+            setPlanPrograma(null);
+            setSeccion('resumen');
+          }}
+          title="Volver al inicio"
+        >
           <div className="login-logo" style={{ width: 36, height: 36, fontSize: 16, borderRadius: 10 }}>
             U
           </div>
@@ -172,7 +180,7 @@ export default function App() {
             <div style={{ fontWeight: 700, fontSize: 15 }}>Campus UCC</div>
             <div style={{ fontSize: 9, letterSpacing: 1.5, color: 'var(--text-3)' }}>GESTIÓN ACADÉMICA</div>
           </div>
-        </div>
+        </button>
         <p className="sidebar-label">Espacio académico</p>
         <nav className="sidebar-nav">
           {menu.map((item) => (
@@ -267,6 +275,7 @@ export default function App() {
           <span>Ingenieria de Sistemas · UCC Sede Cali</span>
         </footer>
       </div>
+      <AsistenteIA />
     </div>
   );
 }
