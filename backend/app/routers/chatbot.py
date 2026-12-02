@@ -50,12 +50,14 @@ SISTEMA = (
 
 def _contexto_estudiante(cur, cedula):
     cur.execute(
-        "SELECT m.id_materia, mat.nombre_curso, m.periodo, m.estado FROM matriculas m "
+        "SELECT m.id_materia, mat.nombre_curso, m.periodo, m.creditos FROM matriculas m "
         "JOIN materias mat ON mat.id_materia = m.id_materia "
         "WHERE m.cedula = %s AND m.estado = 'Activa' ORDER BY m.periodo",
         (cedula,),
     )
-    materias = ", ".join(f"{r[0]} {r[1]} ({r[2]})" for r in cur.fetchall()) or "ninguna"
+    materias = ", ".join(
+        f"{r[0]} {r[1]} (periodo {r[2]}, {r[3]} creditos)" for r in cur.fetchall()
+    ) or "ninguna"
     return f"Contexto: es un ESTUDIANTE con cedula {cedula}. Materias activas: {materias}.\n"
 
 
@@ -76,9 +78,52 @@ def _contexto_admin(cur):
     )
 
 
+# Modelos de respaldo: se prueban en orden hasta que uno responda.
+# Si IA_MODEL esta configurado va primero. Un 404/503 salta al siguiente.
+_MODELOS_RESPALDO = [
+    "gemini-3.5-flash",
+    "gemini-flash-lite-latest",
+    "gemini-flash-latest",
+    "gemini-2.5-flash",
+]
+_modelo_activo: str | None = None
+
+
+def _generar_una_vez(modelo: str, clave: str, contenidos: list) -> str:
+    url = (
+        "https://generativelanguage.googleapis.com/v1beta/models/"
+        f"{modelo}:generateContent?key={clave}"
+    )
+    cuerpo = _json.dumps({"contents": contenidos}).encode("utf-8")
+    req = urllib.request.Request(
+        url, data=cuerpo, headers={"Content-Type": "application/json"}, method="POST"
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=40) as respuesta:
+            datos = _json.loads(respuesta.read().decode("utf-8"))
+    except urllib.error.HTTPError as error:
+        # 404 = el modelo no existe para esta clave; 503 = saturado:
+        # en ambos casos se puede probar el siguiente modelo de la lista
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail=f"La API de IA respondio con error {error.code} en el modelo {modelo}",
+        )
+    except Exception:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="No se pudo contactar la API de IA (sin internet o timeout de 40 segundos).",
+        )
+    try:
+        return datos["candidates"][0]["content"]["parts"][0]["text"].strip()
+    except (KeyError, IndexError, TypeError):
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="La IA no devolvio texto utilizable; intenta de nuevo.",
+        )
+
+
 def _llamar_gemini(pregunta: str, historial: list[MensajeHistorial], contexto: str) -> str:
     clave = os.getenv("IA_API_KEY", "").strip()
-    modelo = os.getenv("IA_MODEL", "gemini-2.0-flash").strip()
     if not clave:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
@@ -95,34 +140,33 @@ def _llamar_gemini(pregunta: str, historial: list[MensajeHistorial], contexto: s
         contenidos.append({"role": role, "parts": [{"text": mensaje.texto}]})
     contenidos.append({"role": "user", "parts": [{"text": pregunta}]})
 
-    url = (
-        "https://generativelanguage.googleapis.com/v1beta/models/"
-        f"{modelo}:generateContent?key={clave}"
+    # Cadena de modelos: el activo se memoriza; con 404/503 se prueba el siguiente
+    global _modelo_activo
+    if _modelo_activo:
+        candidatos = [_modelo_activo]
+    else:
+        elegido = os.getenv("IA_MODEL", "").strip()
+        candidatos = ([elegido] if elegido else []) + [
+            m for m in _MODELOS_RESPALDO if m != elegido
+        ]
+    ultimo_error = None
+    for modelo in candidatos:
+        try:
+            texto = _generar_una_vez(modelo, clave, contenidos)
+            _modelo_activo = modelo
+            return texto
+        except HTTPException as error:
+            detalle = str(error.detail)
+            if "error 404" in detalle or "error 503" in detalle:
+                ultimo_error = error
+                continue
+            raise
+    if ultimo_error is not None:
+        raise ultimo_error
+    raise HTTPException(
+        status_code=status.HTTP_502_BAD_GATEWAY,
+        detail="No quedan modelos de IA disponibles para probar.",
     )
-    cuerpo = _json.dumps({"contents": contenidos}).encode("utf-8")
-    req = urllib.request.Request(
-        url, data=cuerpo, headers={"Content-Type": "application/json"}, method="POST"
-    )
-    try:
-        with urllib.request.urlopen(req, timeout=40) as respuesta:
-            datos = _json.loads(respuesta.read().decode("utf-8"))
-    except urllib.error.HTTPError as error:
-        raise HTTPException(
-            status_code=status.HTTP_502_BAD_GATEWAY,
-            detail=f"La API de IA respondio con error {error.code}; revisa IA_API_KEY e IA_MODEL en backend/.env.",
-        )
-    except Exception:
-        raise HTTPException(
-            status_code=status.HTTP_502_BAD_GATEWAY,
-            detail="No se pudo contactar la API de IA (sin internet o timeout de 40 segundos).",
-        )
-    try:
-        return datos["candidates"][0]["content"]["parts"][0]["text"].strip()
-    except (KeyError, IndexError, TypeError):
-        raise HTTPException(
-            status_code=status.HTTP_502_BAD_GATEWAY,
-            detail="La IA no devolvio texto utilizable; intenta de nuevo.",
-        )
 
 
 @router.post("", status_code=status.HTTP_200_OK)
@@ -141,7 +185,7 @@ def preguntar(datos: ChatRequest, sesion: dict = Depends(autenticar)):
                 contexto = ""
         return {
             "respuesta": _llamar_gemini(datos.pregunta, datos.historial, contexto),
-            "modelo": os.getenv("IA_MODEL", "gemini-2.0-flash").strip(),
+            "modelo": _modelo_activo or os.getenv("IA_MODEL", "gemini-3.5-flash").strip(),
         }
     finally:
         conn.close()

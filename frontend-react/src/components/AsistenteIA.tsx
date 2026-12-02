@@ -26,7 +26,8 @@ export default function AsistenteIA() {
     setMensajes((prev) => [...prev, { esUsuario: true, texto }]);
     setPensando(true);
     try {
-      const res = await post<{ respuesta: string }>('/chatbot', { pregunta: texto, historial }, true);
+      // La IA puede tardar mas que el resto de la API: timeout propio de 75 s
+      const res = await post<{ respuesta: string }>('/chatbot', { pregunta: texto, historial }, true, 75000);
       setMensajes((prev) => [...prev, { esUsuario: false, texto: res.respuesta }]);
     } catch (err) {
       const detalle = err instanceof ApiError ? err.message : 'No se pudo consultar el asistente.';
@@ -55,7 +56,7 @@ export default function AsistenteIA() {
         <div className="ia-panel">
           <div className="ia-panel-cab">
             <span className="ia-titulo">◈ Asistente de Campus UCC</span>
-            <span className="chip green">Gemini</span>
+            <span className="chip green">IA</span>
           </div>
 
           <div className="ia-mensajes">

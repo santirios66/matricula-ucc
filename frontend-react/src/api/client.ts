@@ -45,6 +45,7 @@ async function request<T>(
   path: string,
   options: RequestInit = {},
   auth: boolean = false,
+  timeoutMs: number = 15000,
 ): Promise<T> {
   const headers: Record<string, string> = {
     ...(options.headers as Record<string, string>),
@@ -55,7 +56,7 @@ async function request<T>(
     headers['X-Clave'] = _claveSesion;
   }
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 15000);
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const res = await fetch(BASE_URL + path, { ...options, headers, signal: controller.signal });
     const body = await res.json().catch(() => null);
@@ -96,12 +97,13 @@ export async function post<T>(
   path: string,
   data: unknown,
   auth: boolean = false,
+  timeoutMs: number = 15000,
 ): Promise<T> {
   return request<T>(path, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(data),
-  }, auth);
+  }, auth, timeoutMs);
 }
 
 // POST con FormData (archivos)
