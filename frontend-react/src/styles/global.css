@@ -1304,7 +1304,7 @@ body.tema-claro .carrito-item { background: rgba(15, 23, 42, 0.03); border-color
 /* ====== Chat estudiante-profesor ====== */
 .btn-chat {
   position: fixed;
-  right: 182px;
+  right: 205px;
   bottom: 22px;
   z-index: 60;
   width: 52px;
@@ -1348,7 +1348,7 @@ body.tema-claro .carrito-item { background: rgba(15, 23, 42, 0.03); border-color
   border-radius: var(--radius);
   box-shadow: var(--shadow), 0 0 24px var(--teal-soft);
   overflow: hidden;
-  animation: card-in .25s ease-out;
+  animation: panel-pop .3s cubic-bezier(.34, 1.4, .64, 1);
 }
 .chat-panel-cab {
   display: flex;
@@ -1358,6 +1358,16 @@ body.tema-claro .carrito-item { background: rgba(15, 23, 42, 0.03); border-color
   border-bottom: 1px solid var(--border);
   background: var(--teal-soft);
 }
+.chat-panel.expandido { width: min(92vw, 940px); height: 85vh; }
+.chat-panel.expandido .chat-panel-grid { grid-template-columns: 240px 1fr; }
+.chat-expandir {
+  font-size: 14px;
+  padding: 3px 8px;
+  border-radius: var(--radius-sm);
+  color: var(--text-2);
+  transition: transform .15s, color .15s;
+}
+.chat-expandir:hover { transform: scale(1.15); color: var(--teal); }
 .chat-panel-grid {
   flex: 1;
   display: grid;
@@ -1388,9 +1398,13 @@ body.tema-claro .carrito-item { background: rgba(15, 23, 42, 0.03); border-color
   color: var(--text);
   font-size: 12px;
   outline: none;
-  transition: border-color .15s;
+  transition: border-color .15s, box-shadow .2s, transform .15s;
 }
-.chat-buscador:focus { border-color: var(--teal-border); }
+.chat-buscador:focus {
+  border-color: var(--teal-border);
+  box-shadow: 0 0 14px var(--teal-soft);
+  transform: scale(1.02);
+}
 .chat-buscador::placeholder { color: var(--text-3); }
 .chat-contacto {
   display: flex;
@@ -1463,14 +1477,82 @@ body.tema-claro .carrito-item { background: rgba(15, 23, 42, 0.03); border-color
   background: var(--teal-soft);
   border: 1px solid var(--teal-border);
   border-bottom-right-radius: 4px;
+  animation: burbuja-entra-der .22s ease-out;
 }
 .chat-burbuja.suyo {
   align-self: flex-start;
   background: var(--bg-3);
   border: 1px solid var(--border);
   border-bottom-left-radius: 4px;
+  animation: burbuja-entra-izq .22s ease-out;
 }
 .chat-fecha { display: block; font-size: 9.5px; color: var(--text-3); margin-top: 3px; }
+.chat-burbuja { position: relative; }
+.chat-eliminar {
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  width: 19px;
+  height: 19px;
+  border-radius: 50%;
+  background: var(--danger);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--bg-2);
+  opacity: 0;
+  transform: scale(0.8);
+  transition: opacity .15s, transform .15s;
+}
+.chat-burbuja:hover .chat-eliminar { opacity: 1; transform: scale(1); }
+.chat-eliminar:hover { transform: scale(1.15); }
+.chat-borrar-hilo {
+  font-size: 14px;
+  padding: 3px 7px;
+  border-radius: var(--radius-sm);
+  transition: transform .15s, background .15s;
+}
+.chat-borrar-hilo:hover { transform: scale(1.18); background: var(--danger-soft); }
+
+/* ====== Animaciones del chat ====== */
+@keyframes panel-pop {
+  from { opacity: 0; transform: translateY(16px) scale(0.94); }
+  60% { opacity: 1; transform: translateY(-3px) scale(1.012); }
+  to { transform: none; }
+}
+@keyframes burbuja-entra-der {
+  from { opacity: 0; transform: translateX(12px) scale(0.95); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes burbuja-entra-izq {
+  from { opacity: 0; transform: translateX(-12px) scale(0.95); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes meneo {
+  0%, 100% { transform: rotate(0deg); }
+  20% { transform: rotate(-7deg); }
+  40% { transform: rotate(7deg); }
+  60% { transform: rotate(-4deg); }
+  80% { transform: rotate(4deg); }
+}
+@keyframes aparecer {
+  from { opacity: 0; transform: translateY(5px); }
+  to { opacity: 1; transform: none; }
+}
+.chat-burbuja.mio { animation: burbuja-entra-der .22s ease-out; }
+.chat-burbuja.suyo { animation: burbuja-entra-izq .22s ease-out; }
+.btn-chat.con-nuevos { animation: meneo 1.6s ease-in-out infinite; }
+.chat-contacto { animation: aparecer .25s ease-out both; }
+.chat-contacto:nth-child(2) { animation-delay: .05s; }
+.chat-contacto:nth-child(3) { animation-delay: .1s; }
+.chat-contacto:nth-child(4) { animation-delay: .15s; }
+.chat-contacto:nth-child(5) { animation-delay: .2s; }
+.chat-contacto:nth-child(6) { animation-delay: .25s; }
+.chat-contacto:nth-child(7) { animation-delay: .3s; }
+.chat-contacto:nth-child(8) { animation-delay: .35s; }
 
 /* ====== Paginacion de catalogos ====== */.paginacion {
   display: flex;

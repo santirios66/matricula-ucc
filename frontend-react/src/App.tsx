@@ -60,6 +60,8 @@ export default function App() {
   const [pendienteCambio, setPendienteCambio] = useState<{ usuario: string; clave: string } | null>(null);
   // Plan de estudios abierto desde Programas (drill-down del admin)
   const [planPrograma, setPlanPrograma] = useState<string | null>(null);
+  // Panel flotante activo: la IA y el chat nunca se abren a la vez
+  const [panelAbierto, setPanelAbierto] = useState<'ia' | 'chat' | null>(null);
 
   const alternarTema = useCallback(() => {
     setTemaOscuro((oscuro) => {
@@ -276,9 +278,17 @@ export default function App() {
           <span>Ingenieria de Sistemas · UCC Sede Cali</span>
         </footer>
       </div>
-      <AsistenteIA />
-      {(sesion.rol === 'Estudiante' || sesion.rol === 'Profesor') && (
-        <ChatMensajes rol={sesion.rol} idPersona={sesion.id_persona!} />
+      <AsistenteIA
+        abierto={panelAbierto === 'ia'}
+        onToggle={() => setPanelAbierto((p) => (p === 'ia' ? null : 'ia'))}
+      />
+      {(sesion.rol === 'Estudiante' || sesion.rol === 'Profesor' || sesion.rol === 'Administrador') && (
+        <ChatMensajes
+          rol={sesion.rol}
+          idPersona={sesion.id_persona!}
+          abierto={panelAbierto === 'chat'}
+          onToggle={() => setPanelAbierto((p) => (p === 'chat' ? null : 'chat'))}
+        />
       )}
     </div>
   );

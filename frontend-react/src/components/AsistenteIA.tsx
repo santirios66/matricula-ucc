@@ -1,6 +1,11 @@
 import { useState, type FormEvent } from 'react';
 import { post, ApiError } from '../api/client';
 
+interface AsistenteIAProps {
+  abierto: boolean;
+  onToggle: () => void;
+}
+
 interface Mensaje {
   esUsuario: boolean;
   texto: string;
@@ -11,8 +16,7 @@ const SALUDO: Mensaje = {
   texto: 'Hola, soy el asistente de Campus UCC. Preguntame lo que necesites: tus materias, requisitos, creditos, tareas o como usar el portal.',
 };
 
-export default function AsistenteIA() {
-  const [abierto, setAbierto] = useState(false);
+export default function AsistenteIA({ abierto, onToggle }: AsistenteIAProps) {
   const [mensajes, setMensajes] = useState<Mensaje[]>([SALUDO]);
   const [pregunta, setPregunta] = useState('');
   const [pensando, setPensando] = useState(false);
@@ -42,7 +46,7 @@ export default function AsistenteIA() {
       {/* Boton flotante del asistente */}
       <button
         className="btn-ia"
-        onClick={() => setAbierto((a) => !a)}
+        onClick={onToggle}
         aria-expanded={abierto}
         title="Asistente con IA"
       >
