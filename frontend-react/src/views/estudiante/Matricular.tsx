@@ -152,11 +152,16 @@ export default function Matricular({ cedula }: MatricularProps) {
     setConfirmando(true);
     setAviso('');
     try {
-      const res = await post<MatriculaLoteRespuesta>('/matriculas/lote', {
-        cedula,
-        periodo: periodoAbierto.periodo,
-        id_materias: seleccionadas.map((m) => m.id_materia),
-      });
+      const res = await post<MatriculaLoteRespuesta>(
+        '/matriculas/lote',
+        {
+          cedula,
+          periodo: periodoAbierto.periodo,
+          id_materias: seleccionadas.map((m) => m.id_materia),
+        },
+        true,
+        30000,
+      );
       setAviso(
         `Matrícula confirmada: ${res.matriculas.length} materias, ${res.total_creditos} créditos. Radicado: ${res.radicado}.`,
       );
