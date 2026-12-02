@@ -45,4 +45,4 @@ La sesion vive **solo en memoria** (nada en `localStorage` ni cookies, decision 
 - **Login**: boton de ojo para ver/ocultar la clave; claves temporales exigen cambio obligatorio antes de entrar; recuperacion en 3 pasos (pedir codigo al correo, escribir el codigo, nueva clave).
 - Los errores de la API (409/422/429 con `detail`) se muestran en banners inline con el mensaje exacto del backend.
 
-Estructura de archivos y design system: [`frontend-react/README.md`](../frontend-react/README.md).
+Estructura de archivos y design system: [`frontend-react/README.md`](../../frontend-react/README.md).

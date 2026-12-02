@@ -147,7 +147,7 @@ Levanta PostgreSQL, la API en `http://localhost:8000` y el portal en `http://loc
 5. `cd frontend-react && npm install && npm run dev` (portal en el 5174).
 6. `cd backend/app && python crear_admin.py` para la cuenta admin inicial.
 
-Guia detallada en [`docs/instalacion.md`](docs/instalacion.md).
+Guia detallada en [`docs/guias/instalacion.md`](docs/guias/instalacion.md).
 
 ## Autenticacion
 
@@ -179,7 +179,7 @@ sequenceDiagram
 
 ## Reglas de negocio
 
-Validadas por la API en cada operacion (detalle archivo por archivo en [`docs/reglas_negocio.md`](docs/reglas_negocio.md)):
+Validadas por la API en cada operacion (detalle archivo por archivo en [`docs/sistema/reglas_negocio.md`](docs/sistema/reglas_negocio.md)):
 
 - **Ventana de matricula**: solo con el periodo abierto; antes de iniciar se puede editar, en curso queda en solo lectura.
 - **Creditos**: el total del carrito debe quedar entre **6 y 19**.
@@ -223,7 +223,7 @@ Tema oscuro por defecto con acento teal, tema claro con un clic, responsive para
 ## Pruebas y verificacion
 
 - **CI en cada push**: compilacion de todo el backend (`compileall`) y chequeo de tipos del frontend (`tsc --noEmit`) en GitHub Actions.
-- Suites de pruebas manuales documentadas en `docs/pruebas_*.md` y verificacion en vivo del portal con los tres roles (`docs/pruebas.md`).
+- Suites de pruebas manuales documentadas en `docs/pruebas/` y verificacion en vivo del portal con los tres roles (`docs/pruebas/pruebas.md`).
 - Credenciales demo: admin/rtiossanti8 · estudiante 1001/DemoEst2026 · profesor PR01/DemoProf2026.
 
 ## Despliegue (activo)
@@ -238,7 +238,7 @@ Variables documentadas en `backend/.env.example`. El despliegue usa el **connect
 
 ## Limitaciones
 
-Ya resueltas de la version original: JWT con limite de intentos, recuperacion por correo, edicion y borrado de notas, cupos restantes visibles, CORS configurable, PDFs en memoria, paginacion de catalogos y CI. **HTTPS ya activo** en el despliegue (Render y Vercel lo sirven automatico). Pendiente por diseno: archivos de tareas en disco local y sesion solo en memoria. Detalle punto por punto en [`docs/limitaciones.md`](docs/limitaciones.md).
+Ya resueltas de la version original: JWT con limite de intentos, recuperacion por correo, edicion y borrado de notas, cupos restantes visibles, CORS configurable, PDFs en memoria, paginacion de catalogos y CI. **HTTPS ya activo** en el despliegue (Render y Vercel lo sirven automatico). Pendiente por diseno: archivos de tareas en disco local y sesion solo en memoria. Detalle punto por punto en [`docs/sistema/limitaciones.md`](docs/sistema/limitaciones.md).
 
 ## Documentacion
 
