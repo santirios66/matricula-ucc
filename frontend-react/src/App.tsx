@@ -110,6 +110,8 @@ export default function App() {
     setClaveActiva('');
     setSesionLocal(null);
     setPendienteCambio(null);
+    setPlanPrograma(null);
+    setPanelAbierto(null);
     setVista('login');
   }, []);
 
