@@ -225,17 +225,19 @@ Tema oscuro por defecto con acento teal, tema claro con un clic, responsive para
 - Suites de pruebas manuales documentadas en `docs/pruebas_*.md` y verificacion en vivo del portal con los tres roles (`docs/pruebas.md`).
 - Credenciales demo: admin/rtiossanti8 · estudiante 1001/DemoEst2026 · profesor PR01/DemoProf2026.
 
-## Despliegue
+## Despliegue (activo)
 
-| Capa | Servicio | Configuracion |
+| Capa | Servicio | URL |
 |---|---|---|
-| Base de datos | Supabase | V1..V12 en el editor SQL; cadena de conexion en `DB_*` |
-| API | Render | Web service desde `backend/`; `DB_*`, `CORS_ORIGINS`, `JWT_SECRET`, `SMTP_*` |
-| Portal | Vercel | Proyecto Vite desde `frontend-react/`; `VITE_API_URL` |
+| Base de datos | Supabase (PostgreSQL via pooler) | `db.gdnzslogstdbcdtyzsdo.supabase.co` |
+| API | Render | https://matricula-ucc.onrender.com |
+| Portal | Vercel | https://matricula-ucc-frontend.vercel.app |
+
+Variables documentadas en `backend/.env.example`. El despliegue usa el **connection pooler** de Supabase (IPv4) porque la conexion directa de los proyectos nuevos es solo IPv6. La API gratuita de Render entra en reposo tras inactividad: la primera visita tarda unos segundos en despertarla.
 
 ## Limitaciones
 
-Ya resueltas de la version original: JWT con limite de intentos, recuperacion por correo, edicion y borrado de notas, cupos restantes visibles, CORS configurable, PDFs en memoria, paginacion de catalogos y CI. Pendiente por diseno o despliegue: HTTPS (llega con Render/Vercel), archivos de tareas en disco local y sesion solo en memoria. Detalle punto por punto en [`docs/limitaciones.md`](docs/limitaciones.md).
+Ya resueltas de la version original: JWT con limite de intentos, recuperacion por correo, edicion y borrado de notas, cupos restantes visibles, CORS configurable, PDFs en memoria, paginacion de catalogos y CI. **HTTPS ya activo** en el despliegue (Render y Vercel lo sirven automatico). Pendiente por diseno: archivos de tareas en disco local y sesion solo en memoria. Detalle punto por punto en [`docs/limitaciones.md`](docs/limitaciones.md).
 
 ## Documentacion
 
